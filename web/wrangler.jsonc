@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "upfitops",
+  "compatibility_date": "2026-12-01",
+  // Static assets only: no Worker script. Vite builds into dist/.
+  "assets": {
+    "directory": "./dist",
+    // SPA: unknown paths serve index.html so client-side routes work.
+    "not_found_handling": "single-page-application"
+  }
+}

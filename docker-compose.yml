@@ -1,0 +1,20 @@
+# Throwaway Postgres for the API test suite (not used by the running app,
+# which talks to Neon). Data lives in memory and vanishes on `down`.
+#   docker compose up -d      start
+#   docker compose down       stop and discard
+services:
+  test-db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: upfitops_test
+    ports:
+      - "5433:5432"   # 5433 on the host so it can't clash with any other local Postgres
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d upfitops_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

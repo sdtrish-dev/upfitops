@@ -15,7 +15,7 @@ A shop-floor dispatch board for **Backcountry Build Co.**, a fictional shop that
 git config core.hooksPath .githooks   # enable the repo's git hooks
 
 cd api && cp .env.example .env        # fill in DATABASE_URL
-uv sync && uv run fastapi dev src/upfitops_api/main.py
+uv sync && uv run uvicorn upfitops_api.main:app --reload
 
 cd ../web && npm install && npm run dev
 ```

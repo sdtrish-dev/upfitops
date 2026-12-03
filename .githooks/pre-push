@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuses pushes Monday-Friday, 09:00-17:00 local time.
+# Enable once per clone with: git config core.hooksPath .githooks
+
+day=$(date +%u)   # 1 = Monday ... 7 = Sunday
+hour=$(date +%H)  # 00-23
+
+if [ "$day" -le 5 ] && [ "$hour" -ge 9 ] && [ "$hour" -lt 17 ]; then
+  echo "pre-push: pushes are blocked Monday-Friday, 09:00-17:00 local time." >&2
+  echo "pre-push: commit locally and push this evening or at the weekend." >&2
+  exit 1
+fi
+
+exit 0

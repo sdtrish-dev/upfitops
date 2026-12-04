@@ -5,7 +5,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
 from upfitops_api.db import get_session, make_engine
@@ -22,6 +23,16 @@ ALEMBIC_INI = os.path.join(os.path.dirname(__file__), "..", "alembic.ini")
 
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
+    # Fail in seconds with a hint, instead of every test waiting on a dead port.
+    probe = create_engine(TEST_DATABASE_URL, connect_args={"connect_timeout": 3})
+    try:
+        with probe.connect():
+            pass
+    except OperationalError:
+        pytest.exit("Test database isn't reachable. Start it with: docker compose up -d", 2)
+    finally:
+        probe.dispose()
+
     config = Config(ALEMBIC_INI)
     config.attributes["url"] = TEST_DATABASE_URL
     # Down to nothing and back up: the migrations themselves get tested on

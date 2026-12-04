@@ -121,3 +121,29 @@ class EventRead(BaseModel):
     note: str | None
     actor_role: Role
     created_at: datetime
+
+
+class BayRead(BaseModel):
+    id: int
+    name: str
+    specialty: Specialty
+    max_concurrent: int
+    active_count: int = Field(description="Builds in this bay right now.")
+    committed_hours: float = Field(description="Quoted hours of the builds in this bay.")
+
+
+class Board(BaseModel):
+    bays: list[BayRead]
+    orders: list[OrderRead]
+
+
+class Metrics(BaseModel):
+    bay_utilization_pct: float = Field(description="Builds in bays ÷ total bay slots, as a %.")
+    builds_blocked_by_parts: int = Field(
+        description="Builds at intake whose parts aren't all on the shelf."
+    )
+    quoted_hours_on_floor: float = Field(description="Quoted hours of every build in a bay.")
+    avg_hours_in_stage: dict[Stage, float | None] = Field(
+        description="Average hours the builds in each stage right now have been there. "
+        "null when the stage is empty."
+    )

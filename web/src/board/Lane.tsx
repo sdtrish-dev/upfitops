@@ -2,9 +2,15 @@ import type { Bay, Order, Stage } from '../api/types'
 import { BuildCard } from './BuildCard'
 import { STAGE_LABELS } from './format'
 
-type Props = { stage: Stage; orders: Order[]; bays: Map<number, Bay>; now: number }
+type Props = {
+  stage: Stage
+  orders: Order[]
+  bays: Map<number, Bay>
+  now: number
+  onOpen: (order: Order) => void
+}
 
-export function Lane({ stage, orders, bays, now }: Props) {
+export function Lane({ stage, orders, bays, now, onOpen }: Props) {
   const headingId = `lane-${stage}`
   return (
     <section
@@ -29,6 +35,7 @@ export function Lane({ stage, orders, bays, now }: Props) {
               order={order}
               bay={order.bay_id === null ? undefined : bays.get(order.bay_id)}
               now={now}
+              onOpen={onOpen}
             />
           ))}
         </ol>

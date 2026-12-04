@@ -26,3 +26,9 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   if (result.data !== undefined) return result.data
   throw new ApiError(result.response.status, result.error as ErrorBody)
 }
+
+/** What to tell the user when a request fails. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.body?.message) return error.body.message
+  return "Can't reach the shop. Check your connection and try again."
+}

@@ -1,8 +1,9 @@
 import { useGSAP } from '@gsap/react'
-import { type ReactNode, useMemo, useRef } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 
 import { useBoard, useMetrics } from '../api/queries'
 import { STAGES } from '../api/types'
+import { OrderDrawer } from '../drawer/OrderDrawer'
 import { FULL_MOTION, gsap, REDUCED_MOTION } from '../motion'
 import { BayStrip } from './BayStrip'
 import { groupByStage } from './format'
@@ -25,6 +26,8 @@ export function Board() {
   const metrics = useMetrics()
   const now = useNow()
   const root = useRef<HTMLDivElement>(null)
+  // Store the id, not the order, so the drawer always shows the latest data.
+  const [openId, setOpenId] = useState<string | null>(null)
 
   const lanes = useMemo(() => groupByStage(board.data?.orders ?? []), [board.data])
   const baysById = useMemo(() => new Map((board.data?.bays ?? []).map((b) => [b.id, b])), [board.data])
@@ -65,15 +68,33 @@ export function Board() {
 
   if (!ready) return <Status>Opening the shop…</Status>
 
+  const openOrder = board.data.orders.find((o) => o.id === openId)
+
   return (
     <div ref={root} className="flex flex-col gap-6">
       <KpiBar metrics={metrics.data} bays={board.data.bays} />
       <BayStrip bays={board.data.bays} />
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
         {STAGES.map((stage) => (
-          <Lane key={stage} stage={stage} orders={lanes[stage]} bays={baysById} now={now} />
+          <Lane
+            key={stage}
+            stage={stage}
+            orders={lanes[stage]}
+            bays={baysById}
+            now={now}
+            onOpen={(order) => setOpenId(order.id)}
+          />
         ))}
       </div>
+      {openOrder && (
+        <OrderDrawer
+          key={openOrder.id}
+          order={openOrder}
+          bays={board.data.bays}
+          now={now}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   )
 }

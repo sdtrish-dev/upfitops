@@ -14,3 +14,7 @@ export type Specialty = Schemas['Specialty']
 
 // Same order as the board's columns.
 export const STAGES = ['intake', 'in_bay', 'qa_alignment', 'ready_pickup'] as const satisfies readonly Stage[]
+
+export type TransitionRequest = Schemas['TransitionRequest']
+export type OrderUpdate = Schemas['OrderUpdate']
+export type ChecklistItem = Schemas['ChecklistItem']

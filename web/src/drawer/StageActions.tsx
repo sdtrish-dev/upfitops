@@ -5,6 +5,7 @@ import { useTransition } from '../api/queries'
 import type { Bay, Order, Stage } from '../api/types'
 import { bayLoad, SPECIALTY_LABELS, STAGE_LABELS } from '../board/format'
 import { StatusIcon } from '../board/StatusIcon'
+import { useRole } from '../auth/context'
 import { useToast } from '../toast/context'
 import { BUTTON, BUTTON_QUIET } from './styles'
 
@@ -22,6 +23,7 @@ type Props = { order: Order; bays: Bay[] }
 
 export function StageActions({ order, bays }: Props) {
   const notify = useToast()
+  const role = useRole()
   const transition = useTransition(order.id)
   const [choosingBay, setChoosingBay] = useState(false)
   const [bayId, setBayId] = useState<number | null>(null)
@@ -47,6 +49,15 @@ export function StageActions({ order, bays }: Props) {
           }
         },
       },
+    )
+  }
+
+  // The API enforces this too; hiding the buttons just saves a pointless 403.
+  if (role !== 'manager' && order.next_stages.length > 0) {
+    return (
+      <p className="text-sm text-stone-300">
+        Only a shop manager can move builds. You can still update parts and add notes.
+      </p>
     )
   }
 

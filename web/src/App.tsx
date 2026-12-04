@@ -1,11 +1,17 @@
 import { useState } from 'react'
 
+import { useAuth } from './auth/context'
+import { LoginScreen } from './auth/LoginScreen'
+import { ROLE_LABELS } from './auth/session'
 import { Board } from './board/Board'
-import { BUTTON } from './drawer/styles'
+import { BUTTON, BUTTON_QUIET } from './drawer/styles'
 import { NewOrderDialog } from './new-order/NewOrderDialog'
 
 export default function App() {
+  const { session, signOut } = useAuth()
   const [creating, setCreating] = useState(false)
+
+  if (!session) return <LoginScreen />
 
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
@@ -18,9 +24,19 @@ export default function App() {
             <h1 className="text-2xl font-bold">UpfitOps dispatch board</h1>
             <p className="text-sm text-stone-400">Demo shop · every customer and vehicle is fictional</p>
           </div>
-          <button type="button" className={BUTTON} onClick={() => setCreating(true)}>
-            New build order
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-stone-300">
+              Signed in as <span className="font-semibold text-stone-50">{ROLE_LABELS[session.role]}</span>
+            </p>
+            <button type="button" className={BUTTON_QUIET} onClick={() => signOut()}>
+              Switch role
+            </button>
+            {session.role === 'manager' && (
+              <button type="button" className={BUTTON} onClick={() => setCreating(true)}>
+                New build order
+              </button>
+            )}
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-6 py-6">

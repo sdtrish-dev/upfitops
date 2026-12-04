@@ -85,6 +85,48 @@
         "title": "ChecklistItem",
         "type": "object"
       },
+      "DemoLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "DemoLogin",
+        "type": "object"
+      },
+      "DemoSession": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "token_type": {
+            "const": "bearer",
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "role",
+          "expires_at"
+        ],
+        "title": "DemoSession",
+        "type": "object"
+      },
       "ErrorBody": {
         "description": "Every error the API returns has this shape, so the UI needs one toast handler.\n\n`code` is for code (switch on it), `message` is for people (show it as is),\n`field` points at the input to highlight, when there is one.",
         "properties": {
@@ -126,6 +168,9 @@
           "order_not_found",
           "vin_not_decoded",
           "vin_lookup_failed",
+          "not_signed_in",
+          "session_expired",
+          "forbidden",
           "validation_error",
           "http_error"
         ],
@@ -656,6 +701,12 @@
         "title": "VinDecode",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -665,6 +716,48 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/auth/demo": {
+      "post": {
+        "description": "Returns a bearer token valid for 2 hours. Send it as\n`Authorization: Bearer <token>` on every request that changes something.\n\nManagers can do everything. Technicians can update parts and add notes,\nbut can't create builds, move them between stages or look up VINs.",
+        "operationId": "demo_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Start a demo session as a manager or a technician",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/board": {
       "get": {
         "description": "Bays with their current load, and build cards oldest in stage first.\n\nThe filters narrow the cards only; bay counts always cover the whole shop.",
@@ -772,7 +865,7 @@
     },
     "/api/orders": {
       "post": {
-        "description": "Starts the build at `intake` with no bay and assigns the next RO number.\n\nWrites a `created` event. Errors: `validation_error`.",
+        "description": "Starts the build at `intake` with no bay and assigns the next RO number.\n\nManagers only. Writes a `created` event. Errors: `not_signed_in` /\n`session_expired` (401), `forbidden` (403), `validation_error` (422).",
         "operationId": "create_build_order",
         "requestBody": {
           "content": {
@@ -795,6 +888,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -806,6 +919,11 @@
             "description": "Unprocessable Content"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Create a build order",
         "tags": [
           "orders"
@@ -814,7 +932,7 @@
     },
     "/api/orders/{order_id}": {
       "patch": {
-        "description": "Send only the fields that change. Each real change writes an audit event\n(`parts_update` or `note`). Stages change through the transition endpoint.\n\nErrors: `order_not_found` (404), `validation_error` (422).",
+        "description": "Send only the fields that change. Each real change writes an audit event\n(`parts_update` or `note`). Stages change through the transition endpoint.\n\nManagers and technicians. Errors: `not_signed_in` / `session_expired` (401),\n`order_not_found` (404), `validation_error` (422).",
         "operationId": "update_build_order",
         "parameters": [
           {
@@ -849,6 +967,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -870,6 +998,11 @@
             "description": "Unprocessable Content"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Update parts, estimate or add a note",
         "tags": [
           "orders"
@@ -936,7 +1069,7 @@
     },
     "/api/orders/{order_id}/transition": {
       "patch": {
-        "description": "Allowed moves: intake \u2192 in_bay \u2192 qa_alignment \u2192 ready_pickup, and\nqa_alignment \u2192 in_bay when QA fails. Leaving a bay frees it.\n\nA move into a bay needs `bay_id` and is checked in this order:\n`bay_required`, `parts_not_ready`, `bay_not_found`, `bay_full` (all 422),\nthen `specialty_mismatch` (409). After a 409, resend with `override: true`\nto move anyway; that also writes an `override` event.\n\nOther errors: `invalid_transition`, `bay_not_allowed`, `validation_error`\n(422), `order_not_found` (404).",
+        "description": "Managers only. Allowed moves: intake \u2192 in_bay \u2192 qa_alignment \u2192 ready_pickup, and\nqa_alignment \u2192 in_bay when QA fails. Leaving a bay frees it.\n\nA move into a bay needs `bay_id` and is checked in this order:\n`bay_required`, `parts_not_ready`, `bay_not_found`, `bay_full` (all 422),\nthen `specialty_mismatch` (409). After a 409, resend with `override: true`\nto move anyway; that also writes an `override` event.\n\nOther errors: `invalid_transition`, `bay_not_allowed`, `validation_error`\n(422), `order_not_found` (404), `not_signed_in` / `session_expired` (401),\n`forbidden` (403).",
         "operationId": "transition_build_order",
         "parameters": [
           {
@@ -971,6 +1104,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1002,6 +1155,11 @@
             "description": "Unprocessable Content"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Move a build to another stage",
         "tags": [
           "orders"
@@ -1010,7 +1168,7 @@
     },
     "/api/vin/{vin}": {
       "get": {
-        "description": "Looks the VIN up with NHTSA vPIC and caches the answer.\n\nErrors: `validation_error` (422, bad format), `vin_not_decoded` (404),\n`vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).",
+        "description": "Looks the VIN up with NHTSA vPIC and caches the answer. Managers only,\nsince only they create builds (and it keeps anonymous traffic off NHTSA).\n\nErrors: `validation_error` (422, bad format), `vin_not_decoded` (404),\n`vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).",
         "operationId": "decode_vin",
         "parameters": [
           {
@@ -1033,6 +1191,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -1065,6 +1243,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Decode a VIN into year, make and model",
         "tags": [
           "vin"

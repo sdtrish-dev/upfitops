@@ -8,6 +8,29 @@ const baseUrl = import.meta.env.VITE_API_URL ?? ''
 
 export const api = createClient<paths>({ baseUrl })
 
+// The demo session token, kept here so every request can attach it. The auth
+// provider sets it on sign-in and clears it on sign-out.
+let authToken: string | null = null
+let onUnauthorized: (() => void) | null = null
+
+export function setAuth(token: string | null, whenRejected: (() => void) | null) {
+  authToken = token
+  onUnauthorized = whenRejected
+}
+
+api.use({
+  onRequest({ request }) {
+    if (authToken) request.headers.set('Authorization', `Bearer ${authToken}`)
+    return request
+  },
+  onResponse({ request, response }) {
+    // A 401 on a request that carried a token means the session ended (expired,
+    // or the dev API restarted with a new secret): back to the role picker.
+    if (response.status === 401 && request.headers.has('Authorization')) onUnauthorized?.()
+    return response
+  },
+})
+
 /** Thrown for any non-2xx response, carrying the API's `{code, message, field?}` body. */
 export class ApiError extends Error {
   readonly status: number

@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a demo session as a manager or a technician
+         * @description Returns a bearer token valid for 2 hours. Send it as
+         *     `Authorization: Bearer <token>` on every request that changes something.
+         *
+         *     Managers can do everything. Technicians can update parts and add notes,
+         *     but can't create builds, move them between stages or look up VINs.
+         */
+        post: operations["demo_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/board": {
         parameters: {
             query?: never;
@@ -73,7 +97,8 @@ export interface paths {
          * Create a build order
          * @description Starts the build at `intake` with no bay and assigns the next RO number.
          *
-         *     Writes a `created` event. Errors: `validation_error`.
+         *     Managers only. Writes a `created` event. Errors: `not_signed_in` /
+         *     `session_expired` (401), `forbidden` (403), `validation_error` (422).
          */
         post: operations["create_build_order"];
         delete?: never;
@@ -100,7 +125,8 @@ export interface paths {
          * @description Send only the fields that change. Each real change writes an audit event
          *     (`parts_update` or `note`). Stages change through the transition endpoint.
          *
-         *     Errors: `order_not_found` (404), `validation_error` (422).
+         *     Managers and technicians. Errors: `not_signed_in` / `session_expired` (401),
+         *     `order_not_found` (404), `validation_error` (422).
          */
         patch: operations["update_build_order"];
         trace?: never;
@@ -140,7 +166,7 @@ export interface paths {
         head?: never;
         /**
          * Move a build to another stage
-         * @description Allowed moves: intake → in_bay → qa_alignment → ready_pickup, and
+         * @description Managers only. Allowed moves: intake → in_bay → qa_alignment → ready_pickup, and
          *     qa_alignment → in_bay when QA fails. Leaving a bay frees it.
          *
          *     A move into a bay needs `bay_id` and is checked in this order:
@@ -149,7 +175,8 @@ export interface paths {
          *     to move anyway; that also writes an `override` event.
          *
          *     Other errors: `invalid_transition`, `bay_not_allowed`, `validation_error`
-         *     (422), `order_not_found` (404).
+         *     (422), `order_not_found` (404), `not_signed_in` / `session_expired` (401),
+         *     `forbidden` (403).
          */
         patch: operations["transition_build_order"];
         trace?: never;
@@ -163,7 +190,8 @@ export interface paths {
         };
         /**
          * Decode a VIN into year, make and model
-         * @description Looks the VIN up with NHTSA vPIC and caches the answer.
+         * @description Looks the VIN up with NHTSA vPIC and caches the answer. Managers only,
+         *     since only they create builds (and it keeps anonymous traffic off NHTSA).
          *
          *     Errors: `validation_error` (422, bad format), `vin_not_decoded` (404),
          *     `vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).
@@ -215,6 +243,27 @@ export interface components {
             /** Received */
             received: boolean;
         };
+        /** DemoLogin */
+        DemoLogin: {
+            role: components["schemas"]["Role"];
+        };
+        /** DemoSession */
+        DemoSession: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            role: components["schemas"]["Role"];
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+        };
         /**
          * ErrorBody
          * @description Every error the API returns has this shape, so the UI needs one toast handler.
@@ -233,7 +282,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "invalid_transition" | "parts_not_ready" | "bay_required" | "bay_not_allowed" | "bay_not_found" | "bay_full" | "specialty_mismatch" | "order_not_found" | "vin_not_decoded" | "vin_lookup_failed" | "validation_error" | "http_error";
+        ErrorCode: "invalid_transition" | "parts_not_ready" | "bay_required" | "bay_not_allowed" | "bay_not_found" | "bay_full" | "specialty_mismatch" | "order_not_found" | "vin_not_decoded" | "vin_lookup_failed" | "not_signed_in" | "session_expired" | "forbidden" | "validation_error" | "http_error";
         /**
          * EventKind
          * @enum {string}
@@ -438,6 +487,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    demo_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoLogin"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoSession"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     read_board: {
         parameters: {
             query?: {
@@ -532,6 +614,24 @@ export interface operations {
                     "application/json": components["schemas"]["OrderRead"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Unprocessable Content */
             422: {
                 headers: {
@@ -565,6 +665,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Not Found */
@@ -651,6 +760,24 @@ export interface operations {
                     "application/json": components["schemas"]["OrderRead"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -698,6 +825,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VinDecode"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Not Found */

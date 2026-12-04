@@ -7,6 +7,7 @@ from sqlmodel import Session, func, select
 from upfitops_api.enums import EventKind, PartsStatus, Role, Specialty, Stage
 from upfitops_api.errors import ApiError, ErrorCode
 from upfitops_api.models import BuildOrder, OrderEvent, ShopBay, utcnow
+from upfitops_api.orders import get_order
 from upfitops_api.schemas import TransitionRequest
 from upfitops_api.state_machine import can_transition, stage_label
 
@@ -75,11 +76,7 @@ def transition_order(
     session: Session, order_id: uuid.UUID, request: TransitionRequest, actor_role: Role
 ) -> BuildOrder:
     # Lock the order too, so a double-clicked button can't move it twice.
-    order = session.exec(
-        select(BuildOrder).where(BuildOrder.id == order_id).with_for_update()
-    ).first()
-    if order is None:
-        raise ApiError(404, ErrorCode.ORDER_NOT_FOUND, "That build order doesn't exist.")
+    order = get_order(session, order_id, lock=True)
 
     from_stage, to_stage = order.stage, request.to_stage
     if not can_transition(from_stage, to_stage):

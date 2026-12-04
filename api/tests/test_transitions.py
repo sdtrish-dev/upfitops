@@ -277,3 +277,16 @@ def test_two_requests_cannot_both_take_the_last_slot(engine: Engine, session: Se
     session.expire_all()
     in_bay = session.exec(select(BuildOrder).where(BuildOrder.bay_id == bay.id)).all()
     assert len(in_bay) == 1
+
+
+def test_orders_list_their_next_stages(client: TestClient, session: Session) -> None:
+    bay = add_bay(session)
+    order = ready_order(session)
+
+    assert move(client, order, Stage.IN_BAY, bay_id=bay.id).json()["next_stages"] == [
+        "qa_alignment"
+    ]
+    assert move(client, order, Stage.QA_ALIGNMENT).json()["next_stages"] == [
+        "in_bay",
+        "ready_pickup",
+    ]

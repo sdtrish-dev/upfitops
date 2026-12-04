@@ -5,8 +5,19 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from upfitops_api.db import get_engine
+from upfitops_api.errors import install_error_handlers
 
-app = FastAPI(title="UpfitOps API", version="0.1.0")
+app = FastAPI(
+    title="UpfitOps API",
+    version="0.1.0",
+    description="Dispatch board API for Backcountry Build Co., a fictional custom vehicle shop. "
+    'Every error has the shape `{code, message, field?}`; see "ErrorBody".',
+    # Operation ids become function names in the generated TypeScript client,
+    # so use the Python function name (read_board) instead of FastAPI's default
+    # (read_board_api_board_get).
+    generate_unique_id_function=lambda route: route.name,
+)
+install_error_handlers(app)
 
 
 class Health(BaseModel):
@@ -14,7 +25,7 @@ class Health(BaseModel):
     database: Literal["ok", "unavailable"]
 
 
-@app.get("/api/health", response_model=Health)
+@app.get("/api/health", summary="Wake-up check", response_model=Health)
 def health() -> Health:
     # The front end polls this while Render wakes up. Touching the database
     # here also wakes the Neon compute, so the first real request is fast.

@@ -154,6 +154,29 @@ export interface paths {
         patch: operations["transition_build_order"];
         trace?: never;
     };
+    "/api/vin/{vin}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decode a VIN into year, make and model
+         * @description Looks the VIN up with NHTSA vPIC and caches the answer.
+         *
+         *     Errors: `validation_error` (422, bad format), `vin_not_decoded` (404),
+         *     `vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).
+         */
+        get: operations["decode_vin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -210,7 +233,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "invalid_transition" | "parts_not_ready" | "bay_required" | "bay_not_allowed" | "bay_not_found" | "bay_full" | "specialty_mismatch" | "order_not_found" | "validation_error" | "http_error";
+        ErrorCode: "invalid_transition" | "parts_not_ready" | "bay_required" | "bay_not_allowed" | "bay_not_found" | "bay_full" | "specialty_mismatch" | "order_not_found" | "vin_not_decoded" | "vin_lookup_failed" | "validation_error" | "http_error";
         /**
          * EventKind
          * @enum {string}
@@ -385,6 +408,26 @@ export interface components {
              */
             override: boolean;
             to_stage: components["schemas"]["Stage"];
+        };
+        /** VinDecode */
+        VinDecode: {
+            /** Body Class */
+            body_class: string | null;
+            /** Make */
+            make: string;
+            /** Model */
+            model: string;
+            /** Trim */
+            trim: string | null;
+            /**
+             * Vehicle Title
+             * @description Ready to use as the order title (2024 Toyota Tacoma).
+             */
+            vehicle_title: string;
+            /** Vin */
+            vin: string;
+            /** Year */
+            year: number | null;
         };
     };
     responses: never;
@@ -628,6 +671,55 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    decode_vin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VinDecode"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,7 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from './client'
-import type { OrderUpdate, TransitionRequest } from './types'
+import type { OrderCreate, OrderUpdate, TransitionRequest } from './types'
 
 export const boardKey = ['board'] as const
 export const metricsKey = ['metrics'] as const
@@ -66,5 +66,26 @@ export function useUpdateOrder(orderId: string) {
     mutationFn: async (body: OrderUpdate) =>
       unwrap(await api.PATCH('/api/orders/{order_id}', { params: { path: { order_id: orderId } }, body })),
     onSettled: () => refreshAfterChange(queryClient, orderId),
+  })
+}
+
+export function useCreateOrder() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: OrderCreate) => unwrap(await api.POST('/api/orders', { body })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: boardKey }),
+        queryClient.invalidateQueries({ queryKey: metricsKey }),
+      ]),
+  })
+}
+
+// A mutation rather than a query: a lookup runs when the user asks for it
+// (or finishes typing), not whenever the form renders.
+export function useVinLookup() {
+  return useMutation({
+    mutationFn: async (vin: string) =>
+      unwrap(await api.GET('/api/vin/{vin}', { params: { path: { vin } } })),
   })
 }

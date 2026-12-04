@@ -124,6 +124,8 @@
           "bay_full",
           "specialty_mismatch",
           "order_not_found",
+          "vin_not_decoded",
+          "vin_lookup_failed",
           "validation_error",
           "http_error"
         ],
@@ -588,6 +590,71 @@
         ],
         "title": "TransitionRequest",
         "type": "object"
+      },
+      "VinDecode": {
+        "properties": {
+          "body_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Class"
+          },
+          "make": {
+            "title": "Make",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "trim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trim"
+          },
+          "vehicle_title": {
+            "description": "Ready to use as the order title (2024 Toyota Tacoma).",
+            "title": "Vehicle Title",
+            "type": "string"
+          },
+          "vin": {
+            "title": "Vin",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "vin",
+          "year",
+          "make",
+          "model",
+          "trim",
+          "body_class",
+          "vehicle_title"
+        ],
+        "title": "VinDecode",
+        "type": "object"
       }
     }
   },
@@ -938,6 +1005,69 @@
         "summary": "Move a build to another stage",
         "tags": [
           "orders"
+        ]
+      }
+    },
+    "/api/vin/{vin}": {
+      "get": {
+        "description": "Looks the VIN up with NHTSA vPIC and caches the answer.\n\nErrors: `validation_error` (422, bad format), `vin_not_decoded` (404),\n`vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).",
+        "operationId": "decode_vin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vin",
+            "required": true,
+            "schema": {
+              "title": "Vin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VinDecode"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Decode a VIN into year, make and model",
+        "tags": [
+          "vin"
         ]
       }
     }

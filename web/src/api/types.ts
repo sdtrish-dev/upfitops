@@ -18,3 +18,5 @@ export const STAGES = ['intake', 'in_bay', 'qa_alignment', 'ready_pickup'] as co
 export type TransitionRequest = Schemas['TransitionRequest']
 export type OrderUpdate = Schemas['OrderUpdate']
 export type ChecklistItem = Schemas['ChecklistItem']
+export type OrderCreate = Schemas['OrderCreate']
+export type VinDecode = Schemas['VinDecode']

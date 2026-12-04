@@ -16,6 +16,8 @@ class ErrorCode(StrEnum):
     BAY_FULL = "bay_full"
     SPECIALTY_MISMATCH = "specialty_mismatch"
     ORDER_NOT_FOUND = "order_not_found"
+    VIN_NOT_DECODED = "vin_not_decoded"
+    VIN_LOOKUP_FAILED = "vin_lookup_failed"
     VALIDATION_ERROR = "validation_error"
     HTTP_ERROR = "http_error"
 

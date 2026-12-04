@@ -156,3 +156,13 @@ class Metrics(BaseModel):
         description="Average hours the builds in each stage right now have been there. "
         "null when the stage is empty."
     )
+
+
+class VinDecode(BaseModel):
+    vin: str
+    year: int | None
+    make: str
+    model: str
+    trim: str | None
+    body_class: str | None
+    vehicle_title: str = Field(description="Ready to use as the order title (2024 Toyota Tacoma).")

@@ -1,0 +1,945 @@
+{
+  "components": {
+    "schemas": {
+      "BayRead": {
+        "properties": {
+          "active_count": {
+            "description": "Builds in this bay right now.",
+            "title": "Active Count",
+            "type": "integer"
+          },
+          "committed_hours": {
+            "description": "Quoted hours of the builds in this bay.",
+            "title": "Committed Hours",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "max_concurrent": {
+            "title": "Max Concurrent",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "specialty": {
+            "$ref": "#/components/schemas/Specialty"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "specialty",
+          "max_concurrent",
+          "active_count",
+          "committed_hours"
+        ],
+        "title": "BayRead",
+        "type": "object"
+      },
+      "Board": {
+        "properties": {
+          "bays": {
+            "items": {
+              "$ref": "#/components/schemas/BayRead"
+            },
+            "title": "Bays",
+            "type": "array"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/OrderRead"
+            },
+            "title": "Orders",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bays",
+          "orders"
+        ],
+        "title": "Board",
+        "type": "object"
+      },
+      "ChecklistItem": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "received": {
+            "title": "Received",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "received"
+        ],
+        "title": "ChecklistItem",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "description": "Every error the API returns has this shape, so the UI needs one toast handler.\n\n`code` is for code (switch on it), `message` is for people (show it as is),\n`field` points at the input to highlight, when there is one.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorCode": {
+        "enum": [
+          "invalid_transition",
+          "parts_not_ready",
+          "bay_required",
+          "bay_not_allowed",
+          "bay_not_found",
+          "bay_full",
+          "specialty_mismatch",
+          "order_not_found",
+          "validation_error",
+          "http_error"
+        ],
+        "title": "ErrorCode",
+        "type": "string"
+      },
+      "EventKind": {
+        "enum": [
+          "created",
+          "transition",
+          "parts_update",
+          "note",
+          "override"
+        ],
+        "title": "EventKind",
+        "type": "string"
+      },
+      "EventRead": {
+        "properties": {
+          "actor_role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "bay_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "from_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Stage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "to_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Stage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "kind",
+          "from_stage",
+          "to_stage",
+          "bay_id",
+          "note",
+          "actor_role",
+          "created_at"
+        ],
+        "title": "EventRead",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "database": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Database",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Metrics": {
+        "properties": {
+          "avg_hours_in_stage": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Average hours the builds in each stage right now have been there. null when the stage is empty.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "title": "Avg Hours In Stage",
+            "type": "object"
+          },
+          "bay_utilization_pct": {
+            "description": "Builds in bays \u00f7 total bay slots, as a %.",
+            "title": "Bay Utilization Pct",
+            "type": "number"
+          },
+          "builds_blocked_by_parts": {
+            "description": "Builds at intake whose parts aren't all on the shelf.",
+            "title": "Builds Blocked By Parts",
+            "type": "integer"
+          },
+          "quoted_hours_on_floor": {
+            "description": "Quoted hours of every build in a bay.",
+            "title": "Quoted Hours On Floor",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bay_utilization_pct",
+          "builds_blocked_by_parts",
+          "quoted_hours_on_floor",
+          "avg_hours_in_stage"
+        ],
+        "title": "Metrics",
+        "type": "object"
+      },
+      "OrderCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "est_hours": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Est Hours",
+            "type": "number"
+          },
+          "parts_checklist": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "maxItems": 30,
+            "title": "Parts Checklist",
+            "type": "array"
+          },
+          "parts_status": {
+            "$ref": "#/components/schemas/PartsStatus",
+            "default": "ordered"
+          },
+          "specialty_required": {
+            "$ref": "#/components/schemas/Specialty"
+          },
+          "upfit_package": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Upfit Package",
+            "type": "string"
+          },
+          "vehicle_title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Vehicle Title",
+            "type": "string"
+          },
+          "vin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vin"
+          }
+        },
+        "required": [
+          "vehicle_title",
+          "customer_name",
+          "upfit_package",
+          "specialty_required",
+          "est_hours"
+        ],
+        "title": "OrderCreate",
+        "type": "object"
+      },
+      "OrderRead": {
+        "properties": {
+          "bay_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "est_hours": {
+            "title": "Est Hours",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "next_stages": {
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "readOnly": true,
+            "title": "Next Stages",
+            "type": "array"
+          },
+          "parts_checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "title": "Parts Checklist",
+            "type": "array"
+          },
+          "parts_status": {
+            "$ref": "#/components/schemas/PartsStatus"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "specialty_required": {
+            "$ref": "#/components/schemas/Specialty"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "stage_entered_at": {
+            "format": "date-time",
+            "title": "Stage Entered At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "upfit_package": {
+            "title": "Upfit Package",
+            "type": "string"
+          },
+          "vehicle_title": {
+            "title": "Vehicle Title",
+            "type": "string"
+          },
+          "vin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vin"
+          }
+        },
+        "required": [
+          "id",
+          "ro_number",
+          "vin",
+          "vehicle_title",
+          "customer_name",
+          "upfit_package",
+          "specialty_required",
+          "parts_status",
+          "parts_checklist",
+          "stage",
+          "est_hours",
+          "bay_id",
+          "stage_entered_at",
+          "created_at",
+          "updated_at",
+          "next_stages"
+        ],
+        "title": "OrderRead",
+        "type": "object"
+      },
+      "OrderUpdate": {
+        "additionalProperties": false,
+        "description": "Everything a technician can change without moving the build. All optional.",
+        "properties": {
+          "est_hours": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Hours"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "parts_checklist": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChecklistItem"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts Checklist"
+          },
+          "parts_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartsStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "OrderUpdate",
+        "type": "object"
+      },
+      "PartsStatus": {
+        "enum": [
+          "ordered",
+          "partial",
+          "on_shelf"
+        ],
+        "title": "PartsStatus",
+        "type": "string"
+      },
+      "Role": {
+        "enum": [
+          "manager",
+          "technician"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
+      "Specialty": {
+        "enum": [
+          "suspension",
+          "electrical",
+          "body_wrap",
+          "general"
+        ],
+        "title": "Specialty",
+        "type": "string"
+      },
+      "Stage": {
+        "enum": [
+          "intake",
+          "in_bay",
+          "qa_alignment",
+          "ready_pickup"
+        ],
+        "title": "Stage",
+        "type": "string"
+      },
+      "TransitionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bay_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Id"
+          },
+          "override": {
+            "default": false,
+            "title": "Override",
+            "type": "boolean"
+          },
+          "to_stage": {
+            "$ref": "#/components/schemas/Stage"
+          }
+        },
+        "required": [
+          "to_stage"
+        ],
+        "title": "TransitionRequest",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Dispatch board API for Backcountry Build Co., a fictional custom vehicle shop. Every error has the shape `{code, message, field?}`; see \"ErrorBody\".",
+    "title": "UpfitOps API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/board": {
+      "get": {
+        "description": "Bays with their current load, and build cards oldest in stage first.\n\nThe filters narrow the cards only; bay counts always cover the whole shop.",
+        "operationId": "read_board",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "parts_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PartsStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parts Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "The whole board: bays and build cards",
+        "tags": [
+          "board"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wake-up check"
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "operationId": "read_metrics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "KPI numbers for the board header",
+        "tags": [
+          "board"
+        ]
+      }
+    },
+    "/api/orders": {
+      "post": {
+        "description": "Starts the build at `intake` with no bay and assigns the next RO number.\n\nWrites a `created` event. Errors: `validation_error`.",
+        "operationId": "create_build_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Create a build order",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/orders/{order_id}": {
+      "patch": {
+        "description": "Send only the fields that change. Each real change writes an audit event\n(`parts_update` or `note`). Stages change through the transition endpoint.\n\nErrors: `order_not_found` (404), `validation_error` (422).",
+        "operationId": "update_build_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Update parts, estimate or add a note",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/orders/{order_id}/events": {
+      "get": {
+        "description": "Every event for the build, oldest first. Errors: `order_not_found` (404).",
+        "operationId": "list_build_order_events",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventRead"
+                  },
+                  "title": "Response List Build Order Events",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Audit trail for a build",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/orders/{order_id}/transition": {
+      "patch": {
+        "description": "Allowed moves: intake \u2192 in_bay \u2192 qa_alignment \u2192 ready_pickup, and\nqa_alignment \u2192 in_bay when QA fails. Leaving a bay frees it.\n\nA move into a bay needs `bay_id` and is checked in this order:\n`bay_required`, `parts_not_ready`, `bay_not_found`, `bay_full` (all 422),\nthen `specialty_mismatch` (409). After a 409, resend with `override: true`\nto move anyway; that also writes an `override` event.\n\nOther errors: `invalid_transition`, `bay_not_allowed`, `validation_error`\n(422), `order_not_found` (404).",
+        "operationId": "transition_build_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Move a build to another stage",
+        "tags": [
+          "orders"
+        ]
+      }
+    }
+  }
+}

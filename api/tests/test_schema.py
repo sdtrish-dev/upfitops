@@ -1,24 +1,11 @@
 import pytest
+from factories import make_order
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, func, select
 
-from upfitops_api.enums import PartsStatus, Specialty, Stage
+from upfitops_api.enums import Specialty, Stage
 from upfitops_api.models import BuildOrder, OrderEvent, ShopBay
 from upfitops_api.seed import BAYS, BUILDS, seed
-
-
-def make_order(**overrides: object) -> BuildOrder:
-    fields: dict[str, object] = {
-        "vehicle_title": "2022 Test Truck",
-        "customer_name": "Placeholder Customer",
-        "upfit_package": "Placeholder package",
-        "specialty_required": Specialty.GENERAL,
-        "parts_status": PartsStatus.ORDERED,
-        "stage": Stage.INTAKE,
-        "est_hours": 4,
-    }
-    fields.update(overrides)
-    return BuildOrder.model_validate(fields)
 
 
 def test_ro_numbers_come_from_the_sequence(session: Session) -> None:

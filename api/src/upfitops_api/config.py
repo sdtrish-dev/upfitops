@@ -15,6 +15,9 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     environment: str = "development"
+    # Signs the demo login tokens. Required in production; locally a random
+    # one is made at startup if it's missing (tokens then end on restart).
+    jwt_secret: str = ""
 
 
 @lru_cache

@@ -18,6 +18,9 @@ class ErrorCode(StrEnum):
     ORDER_NOT_FOUND = "order_not_found"
     VIN_NOT_DECODED = "vin_not_decoded"
     VIN_LOOKUP_FAILED = "vin_lookup_failed"
+    NOT_SIGNED_IN = "not_signed_in"
+    SESSION_EXPIRED = "session_expired"
+    FORBIDDEN = "forbidden"
     VALIDATION_ERROR = "validation_error"
     HTTP_ERROR = "http_error"
 

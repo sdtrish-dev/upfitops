@@ -4,6 +4,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from upfitops_api.auth import issue_token
+from upfitops_api.enums import Role
 from upfitops_api.main import app
 from upfitops_api.vin import NHTSA_URL, VinDecoder, get_vin_decoder
 
@@ -39,6 +41,7 @@ def nhtsa() -> Iterator[Callable[[Handler], TestClient]]:
         decoder = VinDecoder(httpx.Client(base_url=NHTSA_URL, transport=transport))
         app.dependency_overrides[get_vin_decoder] = lambda: decoder
         client = TestClient(app)
+        client.headers["Authorization"] = f"Bearer {issue_token(Role.MANAGER).access_token}"
         client.calls = calls  # type: ignore[attr-defined]
         return client
 

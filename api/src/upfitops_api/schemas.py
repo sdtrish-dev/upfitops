@@ -5,7 +5,7 @@ column does."""
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -166,3 +166,16 @@ class VinDecode(BaseModel):
     trim: str | None
     body_class: str | None
     vehicle_title: str = Field(description="Ready to use as the order title (2024 Toyota Tacoma).")
+
+
+class DemoLogin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role
+
+
+class DemoSession(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    role: Role
+    expires_at: datetime

@@ -21,6 +21,7 @@ def test_operation_ids_are_clean_function_names() -> None:
         "transition_build_order",
         "list_build_order_events",
         "decode_vin",
+        "demo_login",
     }
 
 

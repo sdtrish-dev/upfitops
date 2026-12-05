@@ -1,17 +1,25 @@
 import { useState } from 'react'
 
+import type { DemoSession } from './api/types'
 import { useAuth } from './auth/context'
 import { LoginScreen } from './auth/LoginScreen'
 import { ROLE_LABELS } from './auth/session'
 import { Board } from './board/Board'
 import { BUTTON, BUTTON_QUIET } from './drawer/styles'
+import { LiveIndicator } from './live/LiveIndicator'
+import { useLiveBoard } from './live/useLiveBoard'
 import { NewOrderDialog } from './new-order/NewOrderDialog'
 
 export default function App() {
-  const { session, signOut } = useAuth()
-  const [creating, setCreating] = useState(false)
+  const { session } = useAuth()
+  return session ? <Shop session={session} /> : <LoginScreen />
+}
 
-  if (!session) return <LoginScreen />
+/** Everything behind the role picker. */
+function Shop({ session }: { session: DemoSession }) {
+  const { signOut } = useAuth()
+  const [creating, setCreating] = useState(false)
+  useLiveBoard()
 
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
@@ -24,7 +32,8 @@ export default function App() {
             <h1 className="text-2xl font-bold">UpfitOps dispatch board</h1>
             <p className="text-sm text-stone-400">Demo shop · every customer and vehicle is fictional</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <LiveIndicator />
             <p className="text-sm text-stone-300">
               Signed in as <span className="font-semibold text-stone-50">{ROLE_LABELS[session.role]}</span>
             </p>

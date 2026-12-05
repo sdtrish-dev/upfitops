@@ -1,5 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { isLive } from '../live/status'
 import { api, unwrap } from './client'
 import type { OrderCreate, OrderUpdate, TransitionRequest } from './types'
 
@@ -7,15 +8,16 @@ export const boardKey = ['board'] as const
 export const metricsKey = ['metrics'] as const
 export const eventsKey = (orderId: string) => ['events', orderId] as const
 
-// Polling keeps the shared demo board roughly current until the websocket
-// feed (Phase 3) pushes changes instead.
+// The websocket pushes every change. Polling is only the fallback for when
+// that connection is down (TanStack re-reads this function after each fetch).
 const REFRESH_MS = 30_000
+const refetchInterval = () => (isLive() ? false : REFRESH_MS)
 
 export function useBoard() {
   return useQuery({
     queryKey: boardKey,
     queryFn: async () => unwrap(await api.GET('/api/board')),
-    refetchInterval: REFRESH_MS,
+    refetchInterval,
   })
 }
 
@@ -23,7 +25,7 @@ export function useMetrics() {
   return useQuery({
     queryKey: metricsKey,
     queryFn: async () => unwrap(await api.GET('/api/metrics')),
-    refetchInterval: REFRESH_MS,
+    refetchInterval,
   })
 }
 

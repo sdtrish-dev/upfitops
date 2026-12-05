@@ -7,6 +7,7 @@ import { PARTS_LABELS, SPECIALTY_LABELS } from '../board/format'
 import { StatusIcon } from '../board/StatusIcon'
 import { BUTTON, BUTTON_QUIET } from '../drawer/styles'
 import { useToast } from '../toast/context'
+import { modalMotion } from '../ui/modalMotion'
 import { useModalDialog } from '../ui/useModalDialog'
 import { cleanVin, parseChecklist, topField, VIN_PATTERN } from './fields'
 
@@ -80,7 +81,7 @@ function Field({ name, label, hint, error, children }: FieldProps) {
 
 export function NewOrderDialog({ onClose }: { onClose: () => void }) {
   // Backdrop clicks don't close this one: losing a half-typed order hurts.
-  const { dialogProps, close } = useModalDialog(onClose, { closeOnBackdrop: false })
+  const { dialogProps, close } = useModalDialog(onClose, { closeOnBackdrop: false, motion: modalMotion })
   const notify = useToast()
   const create = useCreateOrder()
   const lookup = useVinLookup()

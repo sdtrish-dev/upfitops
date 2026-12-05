@@ -3,6 +3,7 @@ import { type ReactNode, useId } from 'react'
 import type { Bay, Order } from '../api/types'
 import { formatHours, hoursSince, SPECIALTY_LABELS, STAGE_LABELS } from '../board/format'
 import { useModalDialog } from '../ui/useModalDialog'
+import { drawerMotion } from './motion'
 import { NoteForm } from './NoteForm'
 import { PartsPanel } from './PartsPanel'
 import { StageActions } from './StageActions'
@@ -12,7 +13,7 @@ type Props = { order: Order; bays: Bay[]; now: number; onClose: () => void }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-t border-stone-800 pt-4">
+    <section data-reveal className="border-t border-stone-800 pt-4">
       <h3 className="mb-3 text-xs font-semibold tracking-wide text-stone-400 uppercase">{title}</h3>
       {children}
     </section>
@@ -20,7 +21,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function OrderDrawer({ order, bays, now, onClose }: Props) {
-  const { dialogProps, close } = useModalDialog(onClose)
+  const { dialogProps, close } = useModalDialog(onClose, { motion: drawerMotion })
   const titleId = useId()
   const baysById = new Map(bays.map((b) => [b.id, b]))
   const bay = order.bay_id === null ? undefined : baysById.get(order.bay_id)
@@ -32,7 +33,7 @@ export function OrderDrawer({ order, bays, now, onClose }: Props) {
       className="m-0 ml-auto h-dvh max-h-none w-full max-w-md overflow-y-auto bg-stone-900 p-0 text-stone-100 backdrop:bg-stone-950/70"
     >
       <div className="flex min-h-full flex-col gap-4 p-5">
-        <header className="flex items-start justify-between gap-3">
+        <header data-reveal className="flex items-start justify-between gap-3">
           <div>
             <p className="font-mono text-sm font-semibold text-emerald-300">{order.ro_number}</p>
             <h2 id={titleId} className="text-xl font-bold leading-tight">
@@ -49,7 +50,7 @@ export function OrderDrawer({ order, bays, now, onClose }: Props) {
           </button>
         </header>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <dl data-reveal className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <div>
             <dt className="text-stone-400">Stage</dt>
             <dd>{bay ? bay.name : STAGE_LABELS[order.stage]}</dd>

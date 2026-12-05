@@ -6,6 +6,7 @@ import { boardKey, eventsKey, metricsKey } from '../api/queries'
 import type { Board } from '../api/types'
 import { useToast } from '../toast/context'
 import { describeChange, type LiveMessage, reconnectDelay, withOrder } from './messages'
+import { markRemoteChange } from './remote'
 import { setLiveStatus } from './status'
 
 // Proxies (Render's included) close websockets that stay silent for too long.
@@ -36,13 +37,16 @@ export function useLiveBoard() {
     const onMessage = (event: MessageEvent<string>) => {
       const message = JSON.parse(event.data) as LiveMessage
       const { order } = message
+      const remote = message.client_id !== CLIENT_ID
+      // Marked before the cache changes, so the same render can pulse the card.
+      if (remote) markRemoteChange(order.id)
       queryClient.setQueryData<Board>(boardKey, (board) =>
         board ? { ...board, orders: withOrder(board.orders, order) } : board,
       )
       refreshAll()
       void queryClient.invalidateQueries({ queryKey: eventsKey(order.id) })
 
-      if (message.client_id !== CLIENT_ID) {
+      if (remote) {
         const bays = new Map((queryClient.getQueryData<Board>(boardKey)?.bays ?? []).map((b) => [b.id, b]))
         notify(describeChange(message, bays))
       }

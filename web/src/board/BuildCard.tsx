@@ -11,6 +11,9 @@ export function BuildCard({ order, bay, now, onOpen }: Props) {
   return (
     <li
       data-card
+      // Flip matches cards by this id, because a card that changes lane is a
+      // new DOM element in a different list.
+      data-flip-id={order.id}
       className="relative rounded-lg border border-stone-800 bg-stone-900 p-3 shadow-sm hover:border-stone-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald-300"
     >
       <div className="flex items-baseline justify-between gap-2 text-xs">

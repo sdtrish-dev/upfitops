@@ -9,7 +9,9 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
+from upfitops_api.auth import issue_token
 from upfitops_api.db import get_session, make_engine
+from upfitops_api.enums import Role
 from upfitops_api.main import app
 from upfitops_api.seed import reset
 
@@ -60,5 +62,11 @@ def client(engine: Engine, session: Session) -> Iterator[TestClient]:
 
     app.dependency_overrides[get_session] = test_session
     with TestClient(app) as c:
+        # Signed in as a manager unless a test says otherwise (see sign_in).
+        sign_in(c, Role.MANAGER)
         yield c
     app.dependency_overrides.clear()
+
+
+def sign_in(client: TestClient, role: Role) -> None:
+    client.headers["Authorization"] = f"Bearer {issue_token(role).access_token}"

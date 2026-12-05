@@ -4,8 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
+from upfitops_api.auth import CurrentRole, ManagerRole
 from upfitops_api.db import get_session
-from upfitops_api.enums import Role
 from upfitops_api.errors import error_responses
 from upfitops_api.orders import create_order, list_events, update_order
 from upfitops_api.schemas import EventRead, OrderCreate, OrderRead, OrderUpdate, TransitionRequest
@@ -15,50 +15,51 @@ router = APIRouter(prefix="/api/orders", tags=["orders"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
-# Demo auth arrives in a later phase; until then every request acts as a manager.
-ACTOR = Role.MANAGER
-
 
 @router.post(
     "",
     summary="Create a build order",
     response_model=OrderRead,
     status_code=201,
-    responses=error_responses(422),
+    responses=error_responses(401, 403, 422),
 )
-def create_build_order(body: OrderCreate, session: SessionDep) -> OrderRead:
+def create_build_order(body: OrderCreate, session: SessionDep, role: ManagerRole) -> OrderRead:
     """Starts the build at `intake` with no bay and assigns the next RO number.
 
-    Writes a `created` event. Errors: `validation_error`.
+    Managers only. Writes a `created` event. Errors: `not_signed_in` /
+    `session_expired` (401), `forbidden` (403), `validation_error` (422).
     """
-    return OrderRead.model_validate(create_order(session, body, ACTOR))
+    return OrderRead.model_validate(create_order(session, body, role))
 
 
 @router.patch(
     "/{order_id}",
     summary="Update parts, estimate or add a note",
     response_model=OrderRead,
-    responses=error_responses(404, 422),
+    responses=error_responses(401, 404, 422),
 )
-def update_build_order(order_id: uuid.UUID, body: OrderUpdate, session: SessionDep) -> OrderRead:
+def update_build_order(
+    order_id: uuid.UUID, body: OrderUpdate, session: SessionDep, role: CurrentRole
+) -> OrderRead:
     """Send only the fields that change. Each real change writes an audit event
     (`parts_update` or `note`). Stages change through the transition endpoint.
 
-    Errors: `order_not_found` (404), `validation_error` (422).
+    Managers and technicians. Errors: `not_signed_in` / `session_expired` (401),
+    `order_not_found` (404), `validation_error` (422).
     """
-    return OrderRead.model_validate(update_order(session, order_id, body, ACTOR))
+    return OrderRead.model_validate(update_order(session, order_id, body, role))
 
 
 @router.patch(
     "/{order_id}/transition",
     summary="Move a build to another stage",
     response_model=OrderRead,
-    responses=error_responses(404, 409, 422),
+    responses=error_responses(401, 403, 404, 409, 422),
 )
 def transition_build_order(
-    order_id: uuid.UUID, body: TransitionRequest, session: SessionDep
+    order_id: uuid.UUID, body: TransitionRequest, session: SessionDep, role: ManagerRole
 ) -> OrderRead:
-    """Allowed moves: intake → in_bay → qa_alignment → ready_pickup, and
+    """Managers only. Allowed moves: intake → in_bay → qa_alignment → ready_pickup, and
     qa_alignment → in_bay when QA fails. Leaving a bay frees it.
 
     A move into a bay needs `bay_id` and is checked in this order:
@@ -67,9 +68,10 @@ def transition_build_order(
     to move anyway; that also writes an `override` event.
 
     Other errors: `invalid_transition`, `bay_not_allowed`, `validation_error`
-    (422), `order_not_found` (404).
+    (422), `order_not_found` (404), `not_signed_in` / `session_expired` (401),
+    `forbidden` (403).
     """
-    return OrderRead.model_validate(transition_order(session, order_id, body, ACTOR))
+    return OrderRead.model_validate(transition_order(session, order_id, body, role))
 
 
 @router.get(

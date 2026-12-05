@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from upfitops_api.db import get_engine
 from upfitops_api.errors import install_error_handlers
-from upfitops_api.routers import board, orders
+from upfitops_api.routers import auth, board, orders, vin
 
 app = FastAPI(
     title="UpfitOps API",
@@ -19,8 +19,10 @@ app = FastAPI(
     generate_unique_id_function=lambda route: route.name,
 )
 install_error_handlers(app)
+app.include_router(auth.router)
 app.include_router(board.router)
 app.include_router(orders.router)
+app.include_router(vin.router)
 
 
 class Health(BaseModel):

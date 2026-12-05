@@ -5,7 +5,7 @@ column does."""
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -13,10 +13,12 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    computed_field,
     model_validator,
 )
 
 from upfitops_api.enums import EventKind, PartsStatus, Role, Specialty, Stage
+from upfitops_api.state_machine import TRANSITIONS
 
 # Trimmed, non-empty, length-capped text for every free-text field.
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -108,6 +110,13 @@ class OrderRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    # Lets the board show only the buttons for legal moves without keeping a
+    # second copy of the transition table in TypeScript.
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def next_stages(self) -> list[Stage]:
+        return [stage for stage in Stage if stage in TRANSITIONS[self.stage]]
+
 
 class EventRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -147,3 +156,26 @@ class Metrics(BaseModel):
         description="Average hours the builds in each stage right now have been there. "
         "null when the stage is empty."
     )
+
+
+class VinDecode(BaseModel):
+    vin: str
+    year: int | None
+    make: str
+    model: str
+    trim: str | None
+    body_class: str | None
+    vehicle_title: str = Field(description="Ready to use as the order title (2024 Toyota Tacoma).")
+
+
+class DemoLogin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role
+
+
+class DemoSession(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    role: Role
+    expires_at: datetime

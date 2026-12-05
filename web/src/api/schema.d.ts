@@ -595,7 +595,9 @@ export interface operations {
     create_build_order: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-client-id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -646,7 +648,9 @@ export interface operations {
     update_build_order: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-client-id"?: string | null;
+            };
             path: {
                 order_id: string;
             };
@@ -739,7 +743,9 @@ export interface operations {
     transition_build_order: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-client-id"?: string | null;
+            };
             path: {
                 order_id: string;
             };

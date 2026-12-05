@@ -8,6 +8,16 @@ const baseUrl = import.meta.env.VITE_API_URL ?? ''
 
 export const api = createClient<paths>({ baseUrl })
 
+/** The live board websocket, next to the API (ws:// or wss:// to match). */
+export function liveUrl(): string {
+  const http = baseUrl || window.location.origin
+  return `${http.replace(/^http/, 'ws')}/ws/board`
+}
+
+// A random id for this browser tab, sent with every change. Live updates echo
+// it back, so a tab can tell its own changes from other people's.
+export const CLIENT_ID = crypto.randomUUID()
+
 // The demo session token, kept here so every request can attach it. The auth
 // provider sets it on sign-in and clears it on sign-out.
 let authToken: string | null = null
@@ -21,6 +31,7 @@ export function setAuth(token: string | null, whenRejected: (() => void) | null)
 api.use({
   onRequest({ request }) {
     if (authToken) request.headers.set('Authorization', `Bearer ${authToken}`)
+    request.headers.set('X-Client-Id', CLIENT_ID)
     return request
   },
   onResponse({ request, response }) {

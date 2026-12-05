@@ -48,7 +48,8 @@ def _hours(value: float) -> str:
 
 def update_order(
     session: Session, order_id: uuid.UUID, data: OrderUpdate, actor_role: Role
-) -> BuildOrder:
+) -> tuple[BuildOrder, bool]:
+    """Applies the changes and returns the order and whether anything changed."""
     order = get_order(session, order_id, lock=True)
     changes = data.model_dump(exclude_unset=True)
     events: list[tuple[EventKind, str]] = []
@@ -91,7 +92,7 @@ def update_order(
             session.add(OrderEvent(order_id=order.id, kind=kind, note=note, actor_role=actor_role))
         session.commit()
         session.refresh(order)
-    return order
+    return order, bool(events)
 
 
 def list_events(session: Session, order_id: uuid.UUID) -> list[OrderEvent]:

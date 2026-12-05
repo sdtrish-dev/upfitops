@@ -9,7 +9,10 @@ export default defineConfig({
     // In dev the browser calls /api on 5173 and Vite forwards it to the API,
     // so there's no CORS to set up locally. In production VITE_API_URL points
     // at the deployed API instead.
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: {
+      '/api': 'http://localhost:8000',
+      '/ws': { target: 'ws://localhost:8000', ws: true },
+    },
   },
   test: {
     environment: 'node',

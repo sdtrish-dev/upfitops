@@ -1,9 +1,11 @@
 from typing import Literal
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import text
 
+from upfitops_api.config import get_settings
 from upfitops_api.db import get_engine
 from upfitops_api.errors import install_error_handlers
 from upfitops_api.routers import auth, board, live, orders, vin
@@ -19,6 +21,16 @@ app = FastAPI(
     generate_unique_id_function=lambda route: route.name,
 )
 install_error_handlers(app)
+# The front end and the API live on different subdomains, so the browser
+# needs CORS. Only the listed origins get through; tokens travel in the
+# Authorization header, not cookies, so credentials stay off.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origin_list,
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Authorization", "Content-Type", "X-Client-Id"],
+    max_age=600,
+)
 app.include_router(auth.router)
 app.include_router(board.router)
 app.include_router(orders.router)

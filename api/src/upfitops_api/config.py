@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     # Signs the demo login tokens. Required in production; locally a random
     # one is made at startup if it's missing (tokens then end on restart).
     jwt_secret: str = ""
+    # Front-end origins allowed to call the API from a browser, comma-separated.
+    cors_origins: str = "http://localhost:5173"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
 
 @lru_cache

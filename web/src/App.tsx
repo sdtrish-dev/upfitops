@@ -9,9 +9,16 @@ import { BUTTON, BUTTON_QUIET } from './drawer/styles'
 import { LiveIndicator } from './live/LiveIndicator'
 import { useLiveBoard } from './live/useLiveBoard'
 import { NewOrderDialog } from './new-order/NewOrderDialog'
+import { useApiAwake } from './wake/useApiAwake'
+import { WakeScreen } from './wake/WakeScreen'
 
 export default function App() {
   const { session } = useAuth()
+  const awake = useApiAwake()
+
+  // Wait for the API before anything else: signing in needs it too.
+  if (awake.state === 'checking') return null
+  if (awake.state !== 'awake') return <WakeScreen failed={awake.state === 'failed'} onRetry={awake.retry} />
   return session ? <Shop session={session} /> : <LoginScreen />
 }
 

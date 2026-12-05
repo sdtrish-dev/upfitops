@@ -1,4 +1,8 @@
+import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
+import { Flip } from 'gsap/Flip'
+
+gsap.registerPlugin(useGSAP, Flip)
 
 export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 export const FULL_MOTION = '(prefers-reduced-motion: no-preference)'
@@ -8,4 +12,9 @@ export function duration(seconds: number, reduced: boolean): number {
   return reduced ? 0 : seconds
 }
 
-export { gsap }
+/** Checked at the moment an animation starts, so a settings change applies straight away. */
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia(REDUCED_MOTION).matches
+}
+
+export { Flip, gsap }

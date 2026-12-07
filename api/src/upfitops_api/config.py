@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     jwt_secret: str = ""
     # Front-end origins allowed to call the API from a browser, comma-separated.
     cors_origins: str = "http://localhost:5173"
+    # The header the hosting edge puts the caller's IP in (CF-Connecting-IP on
+    # Render, whose edge is Cloudflare). Empty means requests come straight in,
+    # as in local dev, and the connection's own address is used.
+    client_ip_header: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from upfitops_api.auth import ManagerRole
 from upfitops_api.errors import ApiError, ErrorCode, error_responses
+from upfitops_api.ratelimit import vin_limit
 from upfitops_api.schemas import VinDecode, normalize_vin
 from upfitops_api.vin import VinDecoder, get_vin_decoder
 
@@ -14,7 +15,8 @@ router = APIRouter(prefix="/api/vin", tags=["vin"])
     "/{vin}",
     summary="Decode a VIN into year, make and model",
     response_model=VinDecode,
-    responses=error_responses(401, 403, 404, 422, 503),
+    responses=error_responses(401, 403, 404, 422, 429, 503),
+    dependencies=[Depends(vin_limit)],
 )
 def decode_vin(
     vin: str, decoder: Annotated[VinDecoder, Depends(get_vin_decoder)], _: ManagerRole
@@ -23,7 +25,8 @@ def decode_vin(
     since only they create builds (and it keeps anonymous traffic off NHTSA).
 
     Errors: `validation_error` (422, bad format), `vin_not_decoded` (404),
-    `vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).
+    `rate_limited` (429), `vin_lookup_failed` (503, NHTSA slow or down: let
+    the user type it in).
     """
     # Checked before anything is sent to NHTSA, with the same rule as the order form.
     try:

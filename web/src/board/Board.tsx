@@ -118,6 +118,18 @@ export function Board() {
 
   const openOrder = board.data.orders.find((o) => o.id === openId)
 
+  // The dialog hands focus back to the card that opened it, but if the build
+  // changed lane meanwhile, that card is a new element and the old one is gone.
+  // Then focus the build's card in its new lane instead of losing it.
+  function closeDrawer() {
+    const id = openId
+    setOpenId(null)
+    const active = document.activeElement
+    if (id && (!active || active === document.body)) {
+      root.current?.querySelector<HTMLElement>(`[data-flip-id="${id}"] h3 button`)?.focus()
+    }
+  }
+
   return (
     <div ref={root} className="flex flex-col gap-6">
       <KpiBar metrics={metrics.data} bays={board.data.bays} />
@@ -144,7 +156,7 @@ export function Board() {
           order={openOrder}
           bays={board.data.bays}
           now={now}
-          onClose={() => setOpenId(null)}
+          onClose={closeDrawer}
         />
       )}
     </div>

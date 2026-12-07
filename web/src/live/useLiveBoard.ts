@@ -5,7 +5,7 @@ import { CLIENT_ID, liveUrl } from '../api/client'
 import { boardKey, eventsKey, metricsKey } from '../api/queries'
 import type { Board } from '../api/types'
 import { useToast } from '../toast/context'
-import { describeChange, type LiveMessage, reconnectDelay, withOrder } from './messages'
+import { describeChange, type LiveEvent, RESET_ANNOUNCEMENT, reconnectDelay, withOrder } from './messages'
 import { markRemoteChange } from './remote'
 import { setLiveStatus } from './status'
 
@@ -35,7 +35,13 @@ export function useLiveBoard() {
     }
 
     const onMessage = (event: MessageEvent<string>) => {
-      const message = JSON.parse(event.data) as LiveMessage
+      const message = JSON.parse(event.data) as LiveEvent
+      if (message.type === 'board_reset') {
+        // Every build was replaced (new ids), so nothing cached is worth keeping.
+        void queryClient.invalidateQueries()
+        notify(RESET_ANNOUNCEMENT)
+        return
+      }
       const { order } = message
       const remote = message.client_id !== CLIENT_ID
       // Marked before the cache changes, so the same render can pulse the card.

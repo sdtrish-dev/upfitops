@@ -21,6 +21,7 @@ class ErrorCode(StrEnum):
     NOT_SIGNED_IN = "not_signed_in"
     SESSION_EXPIRED = "session_expired"
     FORBIDDEN = "forbidden"
+    ORDER_LIMIT_REACHED = "order_limit_reached"
     RATE_LIMITED = "rate_limited"
     VALIDATION_ERROR = "validation_error"
     HTTP_ERROR = "http_error"

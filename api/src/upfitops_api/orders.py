@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from upfitops_api.enums import EventKind, Role, Stage
 from upfitops_api.errors import ApiError, ErrorCode
@@ -23,7 +23,22 @@ def get_order(session: Session, order_id: uuid.UUID, *, lock: bool = False) -> B
     return order
 
 
+# The board is public and shared, so a cap keeps one visitor from filling the
+# database (and everyone's board) before the nightly reset clears it.
+MAX_ORDERS = 100
+
+
 def create_order(session: Session, data: OrderCreate, actor_role: Role) -> BuildOrder:
+    # Two creates at the very same moment could both pass and land at 101.
+    # That's fine for a soft cap, so no table lock.
+    total = session.exec(select(func.count()).select_from(BuildOrder)).one()
+    if total >= MAX_ORDERS:
+        raise ApiError(
+            409,
+            ErrorCode.ORDER_LIMIT_REACHED,
+            f"The demo board is full ({MAX_ORDERS} builds). It resets to the demo data "
+            "every night.",
+        )
     # Every new build starts at intake with no bay; the database assigns the RO number.
     order = BuildOrder.model_validate({**data.model_dump(), "stage": Stage.INTAKE})
     session.add(order)

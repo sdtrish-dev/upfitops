@@ -23,7 +23,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
     summary="Create a build order",
     response_model=OrderRead,
     status_code=201,
-    responses=error_responses(401, 403, 422, 429),
+    responses=error_responses(401, 403, 409, 422, 429),
     dependencies=[Depends(write_limit)],
 )
 def create_build_order(
@@ -31,9 +31,11 @@ def create_build_order(
 ) -> OrderRead:
     """Starts the build at `intake` with no bay and assigns the next RO number.
 
-    Managers only. Writes a `created` event. Errors: `not_signed_in` /
-    `session_expired` (401), `forbidden` (403), `validation_error` (422),
-    `rate_limited` (429).
+    Managers only. Writes a `created` event. The demo board holds at most
+    100 builds until the nightly reset.
+
+    Errors: `not_signed_in` / `session_expired` (401), `forbidden` (403),
+    `order_limit_reached` (409), `validation_error` (422), `rate_limited` (429).
     """
     order = create_order(session, body, role)
     notify.order_changed("order_created", order, role)

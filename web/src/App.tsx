@@ -33,7 +33,7 @@ function Shop({ session }: { session: DemoSession }) {
       {/* The header has several controls; this lets keyboard users go straight to the board. */}
       <a
         href="#board"
-        className="sr-only rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-stone-950 focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+        className="sr-only rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-stone-950 focus:not-sr-only focus:absolute focus:px-3 focus:py-2 focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
       >
         Skip to the board
       </a>

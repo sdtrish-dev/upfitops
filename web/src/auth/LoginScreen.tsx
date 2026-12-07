@@ -57,9 +57,11 @@ export function LoginScreen() {
             <li key={choice.role}>
               <button
                 type="button"
-                disabled={pending !== null}
-                onClick={() => void choose(choice.role)}
-                className="flex h-full w-full flex-col items-start rounded-xl border border-stone-700 bg-stone-900 p-5 text-left hover:border-emerald-400 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                aria-disabled={pending !== null || undefined}
+                onClick={() => {
+                  if (pending === null) void choose(choice.role)
+                }}
+                className="flex h-full w-full flex-col items-start rounded-xl border border-stone-700 bg-stone-900 p-5 text-left hover:border-emerald-400 aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
               >
                 <span className="text-lg font-semibold text-stone-50">
                   {pending === choice.role ? 'Opening the shop…' : choice.title}

@@ -9,11 +9,17 @@ const STATUSES: PartsStatus[] = ['ordered', 'partial', 'on_shelf']
 export function PartsPanel({ order }: { order: Order }) {
   const notify = useToast()
   const update = useUpdateOrder(order.id)
-  const save = (body: OrderUpdate) => update.mutate(body, { onError: (e) => notify(errorMessage(e), 'error') })
+  // The fieldsets stay enabled while saving: disabling them would knock focus
+  // off the checkbox that was just pressed. Presses during a save are ignored.
+  const save = (body: OrderUpdate) => {
+    if (update.isPending) return
+    update.mutate(body, { onError: (e) => notify(errorMessage(e), 'error') })
+  }
+  const busy = update.isPending || undefined
 
   return (
     <div className="flex flex-col gap-4">
-      <fieldset disabled={update.isPending}>
+      <fieldset aria-busy={busy}>
         <legend className="text-sm font-medium text-stone-200">Parts status</legend>
         <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-stone-800 p-1">
           {STATUSES.map((status) => (
@@ -34,7 +40,7 @@ export function PartsPanel({ order }: { order: Order }) {
         </div>
       </fieldset>
 
-      <fieldset disabled={update.isPending}>
+      <fieldset aria-busy={busy}>
         <legend className="text-sm font-medium text-stone-200">Checklist</legend>
         {order.parts_checklist.length === 0 ? (
           <p className="mt-1 text-sm text-stone-400">No parts listed for this build.</p>

@@ -30,6 +30,13 @@ function Shop({ session }: { session: DemoSession }) {
 
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
+      {/* The header has several controls; this lets keyboard users go straight to the board. */}
+      <a
+        href="#board"
+        className="sr-only rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-stone-950 focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+      >
+        Skip to the board
+      </a>
       <header className="border-b border-stone-800 px-6 py-4">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div>
@@ -55,7 +62,7 @@ function Shop({ session }: { session: DemoSession }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-6 py-6">
+      <main id="board" tabIndex={-1} className="mx-auto max-w-7xl px-6 py-6 focus:outline-none">
         <Board />
       </main>
       {creating && <NewOrderDialog onClose={() => setCreating(false)} />}

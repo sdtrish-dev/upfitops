@@ -17,7 +17,11 @@ export function KpiBar({ metrics, bays }: { metrics: Metrics; bays: Bay[] }) {
   const intakeWait = metrics.avg_hours_in_stage.intake
 
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Shop numbers">
+    <section aria-labelledby="kpi-heading">
+      <h2 id="kpi-heading" className="sr-only">
+        Shop numbers
+      </h2>
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Tile
         label="Bay utilization"
         value={`${metrics.bay_utilization_pct}%`}
@@ -38,6 +42,7 @@ export function KpiBar({ metrics, bays }: { metrics: Metrics; bays: Bay[] }) {
         value={intakeWait === null ? '–' : formatHours(intakeWait)}
         detail={intakeWait === null ? 'nothing waiting' : 'for builds there now'}
       />
-    </dl>
+      </dl>
+    </section>
   )
 }

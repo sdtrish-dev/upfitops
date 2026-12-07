@@ -1,0 +1,32 @@
+name: Nightly demo reset
+
+# Puts the shared demo board back to the seed data every night, which also
+# clears the 100-build cap. GitHub runs schedules in UTC and can start them
+# late when it's busy, so the minute is off the hour on purpose.
+# 08:17 UTC is 03:17 Eastern in winter, 04:17 in summer.
+on:
+  schedule:
+    - cron: "17 8 * * *"
+  # Run it by hand from the Actions tab.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Reset the demo board
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          API_URL: https://upfitops-api.gilltrish.dev
+        # The free Render instance is usually asleep at night, and the first
+        # requests can fail or time out while it wakes. Retrying is safe: a
+        # reset twice ends the same as a reset once.
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 6 --retry-delay 20 --retry-all-errors \
+            --max-time 90 \
+            -X POST -H "X-Admin-Token: $ADMIN_TOKEN" \
+            "$API_URL/api/admin/reset"

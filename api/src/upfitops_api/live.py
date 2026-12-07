@@ -35,6 +35,12 @@ class LiveMessage(BaseModel):
     client_id: str | None
 
 
+class BoardReset(BaseModel):
+    """Sent after the nightly reset: every build was replaced, so reload everything."""
+
+    type: Literal["board_reset"] = "board_reset"
+
+
 class ConnectionManager:
     def __init__(self) -> None:
         self.connections: set[WebSocket] = set()
@@ -51,7 +57,7 @@ class ConnectionManager:
     def disconnect(self, websocket: WebSocket) -> None:
         self.connections.discard(websocket)
 
-    async def broadcast(self, message: LiveMessage) -> None:
+    async def broadcast(self, message: LiveMessage | BoardReset) -> None:
         payload = message.model_dump(mode="json")
         # Copy first: a failed send removes the socket from the set mid-loop.
         for websocket in list(self.connections):

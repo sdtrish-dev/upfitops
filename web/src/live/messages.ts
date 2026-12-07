@@ -9,6 +9,14 @@ export type LiveMessage = {
   client_id: string | null
 }
 
+/** Mirrors BoardReset: the nightly reset replaced every build. */
+export type BoardReset = { type: 'board_reset' }
+
+/** Anything the board websocket sends. */
+export type LiveEvent = LiveMessage | BoardReset
+
+export const RESET_ANNOUNCEMENT = 'The demo board was reset to its starting builds.'
+
 const ACTOR: Record<Role, string> = { manager: 'A shop manager', technician: 'A technician' }
 
 /** The sentence announced when someone else changes the board. */

@@ -101,5 +101,7 @@ class RateLimit:
 demo_login_limit = RateLimit(limit=10)
 write_limit = RateLimit(limit=30)
 vin_limit = RateLimit(limit=10)
+# The nightly reset needs one call (plus retries while Render wakes up).
+admin_limit = RateLimit(limit=5)
 
-ALL_LIMITS = (demo_login_limit, write_limit, vin_limit)
+ALL_LIMITS = (demo_login_limit, write_limit, vin_limit, admin_limit)

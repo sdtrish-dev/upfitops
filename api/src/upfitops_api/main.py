@@ -9,7 +9,7 @@ from upfitops_api.config import get_settings
 from upfitops_api.db import get_engine
 from upfitops_api.errors import install_error_handlers
 from upfitops_api.headers import install_security_headers
-from upfitops_api.routers import auth, board, live, orders, vin
+from upfitops_api.routers import admin, auth, board, live, orders, vin
 
 app = FastAPI(
     title="UpfitOps API",
@@ -40,6 +40,7 @@ app.include_router(board.router)
 app.include_router(orders.router)
 app.include_router(vin.router)
 app.include_router(live.router)
+app.include_router(admin.router)
 
 
 class Health(BaseModel):

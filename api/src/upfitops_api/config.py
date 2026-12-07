@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # Render, whose edge is Cloudflare). Empty means requests come straight in,
     # as in local dev, and the connection's own address is used.
     client_ip_header: str = ""
+    # Lets the nightly GitHub Action reset the demo (POST /api/admin/reset).
+    # Empty turns the endpoint off, which is the default locally.
+    admin_token: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

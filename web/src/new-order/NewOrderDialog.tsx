@@ -91,17 +91,20 @@ export function NewOrderDialog({ onClose }: { onClose: () => void }) {
   const [form, setForm] = useState<Form>(EMPTY)
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [found, setFound] = useState<VinDecode | null>(null)
+  // Bumped when a submit fails, so focus moves to the first bad field then,
+  // and only then. Clearing one error as the user types must not move focus.
+  const [focusRequest, setFocusRequest] = useState(0)
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
     setErrors((e) => ({ ...e, [key]: undefined }))
   }
 
-  // Move focus to the first field the API complained about.
+  // After a failed submit, move focus to the first field with an error.
   useEffect(() => {
-    const first = Object.keys(errors).find((k) => errors[k as FieldName])
-    if (first) formRef.current?.querySelector<HTMLElement>(`#new-order-${first}`)?.focus()
-  }, [errors])
+    if (focusRequest === 0) return
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [focusRequest])
 
   function lookUp(vin: string) {
     setFound(null)
@@ -133,8 +136,10 @@ export function NewOrderDialog({ onClose }: { onClose: () => void }) {
     if (form.est_hours.trim() === '') missing.est_hours = 'Enter the quoted hours.'
     if (Object.keys(missing).length > 0) {
       setErrors(missing)
+      setFocusRequest((n) => n + 1)
       return
     }
+    if (create.isPending) return
 
     const vin = cleanVin(form.vin)
     create.mutate(
@@ -155,8 +160,10 @@ export function NewOrderDialog({ onClose }: { onClose: () => void }) {
         },
         onError: (error) => {
           const field = error instanceof ApiError ? topField(error.body.field) : undefined
-          if (field && field in EMPTY) setErrors({ [field]: errorMessage(error) })
-          else notify(errorMessage(error), 'error')
+          if (field && field in EMPTY) {
+            setErrors({ [field]: errorMessage(error) })
+            setFocusRequest((n) => n + 1)
+          } else notify(errorMessage(error), 'error')
         },
       },
     )
@@ -209,15 +216,21 @@ export function NewOrderDialog({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 className={`mt-1 shrink-0 ${BUTTON_QUIET}`}
-                disabled={!VIN_PATTERN.test(cleanVin(form.vin)) || lookup.isPending}
-                onClick={() => lookUp(cleanVin(form.vin))}
+                disabled={!VIN_PATTERN.test(cleanVin(form.vin))}
+                aria-disabled={lookup.isPending || undefined}
+                onClick={() => {
+                  if (!lookup.isPending) lookUp(cleanVin(form.vin))
+                }}
               >
                 {lookup.isPending ? 'Looking up…' : 'Look up'}
               </button>
             </div>
           )}
         </Field>
-        <p role="status" className="-mt-2 text-sm text-stone-300 empty:hidden">
+        {/* Always in the page, even when empty: screen readers only announce
+            changes to a live region that already exists. When empty it has no
+            height, and the negative margin cancels the form's gap. */}
+        <p role="status" className="-mt-2 text-sm text-stone-300 empty:-mt-4">
           {found && (
             <span className="flex items-center gap-1.5">
               <StatusIcon tone="good" />
@@ -335,7 +348,7 @@ export function NewOrderDialog({ onClose }: { onClose: () => void }) {
         </Field>
 
         <div className="flex justify-end gap-2 border-t border-stone-800 pt-4">
-          <button type="submit" className={BUTTON} disabled={create.isPending}>
+          <button type="submit" className={BUTTON} aria-disabled={create.isPending || undefined}>
             {create.isPending ? 'Creating…' : 'Create build order'}
           </button>
         </div>

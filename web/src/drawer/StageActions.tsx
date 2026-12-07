@@ -19,6 +19,14 @@ function specialtyMismatch(order: Order, bay: Bay): boolean {
   return bay.specialty !== 'general' && bay.specialty !== order.specialty_required
 }
 
+/** The bay to focus when the picker opens: the chosen one, else the first free one. */
+function firstBay(root: HTMLElement): HTMLElement | null {
+  return (
+    root.querySelector<HTMLElement>('input[name="bay"]:checked') ??
+    root.querySelector<HTMLElement>('input[name="bay"]:not(:disabled)')
+  )
+}
+
 type Props = { order: Order; bays: Bay[] }
 
 export function StageActions({ order, bays }: Props) {
@@ -29,20 +37,35 @@ export function StageActions({ order, bays }: Props) {
   const [bayId, setBayId] = useState<number | null>(null)
   // The API's 409 message, while waiting for the user to confirm the override.
   const [warning, setWarning] = useState<string | null>(null)
-  const confirmRef = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  // Each step swaps the buttons for different ones, which would drop focus to
+  // the page. A step names where focus should go, and it moves there once the
+  // new controls are on screen.
+  const focusNext = useRef<((root: HTMLElement) => HTMLElement | null) | null>(null)
 
   useEffect(() => {
-    if (warning) confirmRef.current?.focus()
-  }, [warning])
+    const find = focusNext.current
+    focusNext.current = null
+    if (find && root.current) find(root.current)?.focus()
+  })
+
+  function step(update: () => void, focus: (root: HTMLElement) => HTMLElement | null) {
+    focusNext.current = focus
+    update()
+  }
 
   function move(to: Stage, override = false) {
+    if (transition.isPending) return
     transition.mutate(
       { to_stage: to, bay_id: to === 'in_bay' ? bayId : undefined, override },
       {
         onSuccess: (moved) => notify(`${moved.ro_number} moved to ${STAGE_LABELS[moved.stage]}.`),
         onError: (error) => {
           if (error instanceof ApiError && error.body.code === 'specialty_mismatch') {
-            setWarning(error.body.message)
+            step(
+              () => setWarning(error.body.message),
+              (el) => el.querySelector('[data-confirm]'),
+            )
           } else {
             setWarning(null)
             notify(errorMessage(error), 'error')
@@ -65,8 +88,11 @@ export function StageActions({ order, bays }: Props) {
     return <p className="text-sm text-stone-300">Finished. Waiting for the customer to pick it up.</p>
   }
 
+  const busy = transition.isPending || undefined
+  let content
+
   if (warning) {
-    return (
+    content = (
       <div className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-3">
         <p className="flex items-start gap-2 text-sm text-stone-100">
           <span className="mt-1">
@@ -77,28 +103,26 @@ export function StageActions({ order, bays }: Props) {
         <p className="mt-1 text-sm text-stone-300">Overrides are logged in the audit trail.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
-            ref={confirmRef}
+            data-confirm
             type="button"
             className={BUTTON}
-            disabled={transition.isPending}
+            aria-disabled={busy}
             onClick={() => move('in_bay', true)}
           >
             Move anyway
           </button>
-          <button type="button" className={BUTTON_QUIET} onClick={() => setWarning(null)}>
+          <button type="button" className={BUTTON_QUIET} onClick={() => step(() => setWarning(null), firstBay)}>
             Pick another bay
           </button>
         </div>
       </div>
     )
-  }
-
-  if (choosingBay) {
-    return (
+  } else if (choosingBay) {
+    content = (
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          move('in_bay')
+          if (bayId !== null) move('in_bay')
         }}
       >
         <fieldset>
@@ -114,7 +138,7 @@ export function StageActions({ order, bays }: Props) {
               return (
                 <label
                   key={bay.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-stone-700 p-3 text-sm has-checked:border-emerald-400 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-stone-700 p-3 text-sm has-checked:border-emerald-400 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-emerald-300"
                 >
                   <input
                     type="radio"
@@ -148,30 +172,37 @@ export function StageActions({ order, bays }: Props) {
           </div>
         </fieldset>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="submit" className={BUTTON} disabled={bayId === null || transition.isPending}>
+          <button type="submit" className={BUTTON} disabled={bayId === null} aria-disabled={busy}>
             Move here
           </button>
-          <button type="button" className={BUTTON_QUIET} onClick={() => setChoosingBay(false)}>
+          <button
+            type="button"
+            className={BUTTON_QUIET}
+            onClick={() => step(() => setChoosingBay(false), (el) => el.querySelector('[data-action="in_bay"]'))}
+          >
             Cancel
           </button>
         </div>
       </form>
     )
+  } else {
+    content = (
+      <div className="flex flex-wrap gap-2">
+        {order.next_stages.map((to) => (
+          <button
+            key={to}
+            data-action={to}
+            type="button"
+            className={to === 'in_bay' && order.stage === 'qa_alignment' ? BUTTON_QUIET : BUTTON}
+            aria-disabled={busy}
+            onClick={() => (to === 'in_bay' ? step(() => setChoosingBay(true), firstBay) : move(to))}
+          >
+            {actionLabel(order, to)}
+          </button>
+        ))}
+      </div>
+    )
   }
 
-  return (
-    <div className="flex flex-wrap gap-2">
-      {order.next_stages.map((to) => (
-        <button
-          key={to}
-          type="button"
-          className={to === 'in_bay' && order.stage === 'qa_alignment' ? BUTTON_QUIET : BUTTON}
-          disabled={transition.isPending}
-          onClick={() => (to === 'in_bay' ? setChoosingBay(true) : move(to))}
-        >
-          {actionLabel(order, to)}
-        </button>
-      ))}
-    </div>
-  )
+  return <div ref={root}>{content}</div>
 }

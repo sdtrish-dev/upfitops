@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { errorMessage } from '../api/client'
 import { useUpdateOrder } from '../api/queries'
@@ -10,14 +10,24 @@ export function NoteForm({ orderId }: { orderId: string }) {
   const update = useUpdateOrder(orderId)
   const [note, setNote] = useState('')
   const id = useId()
+  const field = useRef<HTMLTextAreaElement>(null)
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
+        if (update.isPending || note.trim() === '') return
         update.mutate(
           { note },
-          { onSuccess: () => setNote(''), onError: (error) => notify(errorMessage(error), 'error') },
+          {
+            // Emptying the box disables Save, which would drop focus: move it
+            // back to the box first, ready for another note.
+            onSuccess: () => {
+              field.current?.focus()
+              setNote('')
+            },
+            onError: (error) => notify(errorMessage(error), 'error'),
+          },
         )
       }}
     >
@@ -25,6 +35,7 @@ export function NoteForm({ orderId }: { orderId: string }) {
         Add a note
       </label>
       <textarea
+        ref={field}
         id={id}
         value={note}
         maxLength={500}
@@ -35,7 +46,8 @@ export function NoteForm({ orderId }: { orderId: string }) {
       <button
         type="submit"
         className={`mt-2 ${BUTTON_QUIET}`}
-        disabled={note.trim() === '' || update.isPending}
+        disabled={note.trim() === ''}
+        aria-disabled={update.isPending || undefined}
       >
         Save note
       </button>

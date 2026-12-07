@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, type RefObject, useEffect, useId, useRef } from 'react'
 
 import type { Bay, Order } from '../api/types'
 import { formatHours, hoursSince, SPECIALTY_LABELS, STAGE_LABELS } from '../board/format'
@@ -11,10 +11,18 @@ import { Timeline } from './Timeline'
 
 type Props = { order: Order; bays: Bay[]; now: number; onClose: () => void }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+type SectionProps = { title: string; headingRef?: RefObject<HTMLHeadingElement | null>; children: ReactNode }
+
+function Section({ title, headingRef, children }: SectionProps) {
   return (
     <section data-reveal className="border-t border-stone-800 pt-4">
-      <h3 className="mb-3 text-xs font-semibold tracking-wide text-stone-400 uppercase">{title}</h3>
+      <h3
+        ref={headingRef}
+        tabIndex={headingRef ? -1 : undefined}
+        className="mb-3 text-xs font-semibold tracking-wide text-stone-400 uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+      >
+        {title}
+      </h3>
       {children}
     </section>
   )
@@ -25,6 +33,19 @@ export function OrderDrawer({ order, bays, now, onClose }: Props) {
   const titleId = useId()
   const baysById = new Map(bays.map((b) => [b.id, b]))
   const bay = order.bay_id === null ? undefined : baysById.get(order.bay_id)
+  const moveHeading = useRef<HTMLHeadingElement>(null)
+  const firstStage = useRef(order.stage)
+
+  // A move (yours or someone else's) rebuilds the Move section, and the button
+  // that had focus goes with it. Catch focus on the section heading so the next
+  // Tab carries on from there. Only when focus was really lost, so a remote
+  // move never pulls focus away from, say, the note box.
+  useEffect(() => {
+    if (order.stage === firstStage.current) return
+    firstStage.current = order.stage
+    const active = document.activeElement
+    if (!active || active === document.body) moveHeading.current?.focus()
+  }, [order.stage])
 
   return (
     <dialog
@@ -77,7 +98,7 @@ export function OrderDrawer({ order, bays, now, onClose }: Props) {
           </div>
         </dl>
 
-        <Section title="Move">
+        <Section title="Move" headingRef={moveHeading}>
           {/* Keyed by stage so the bay picker resets after every move. */}
           <StageActions key={order.stage} order={order} bays={bays} />
         </Section>

@@ -45,10 +45,10 @@ export function Board() {
       if (!ready) return
       const mm = gsap.matchMedia()
       mm.add(FULL_MOTION, () => {
-        gsap.from('[data-lane]', { y: 24, autoAlpha: 0, stagger: 0.08, duration: 0.6, ease: 'power3.out' })
+        gsap.from('[data-lane]', { y: 24, opacity: 0, stagger: 0.08, duration: 0.6, ease: 'power3.out' })
       })
       mm.add(REDUCED_MOTION, () => {
-        gsap.from('[data-lane]', { autoAlpha: 0, duration: 0.2 })
+        gsap.from('[data-lane]', { opacity: 0, duration: 0.2 })
       })
     },
     { scope: root, dependencies: [ready] },
@@ -69,7 +69,7 @@ export function Board() {
           ease: 'power2.inOut',
           zIndex: 10,
           // A brand-new card (created by anyone) fades in where it lands.
-          onEnter: (cards) => gsap.fromTo(cards, { autoAlpha: 0, scale: 0.96 }, { autoAlpha: 1, scale: 1, duration: 0.4 }),
+          onEnter: (cards) => gsap.fromTo(cards, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.4 }),
         })
         settle = 0.6
       }
@@ -118,6 +118,18 @@ export function Board() {
 
   const openOrder = board.data.orders.find((o) => o.id === openId)
 
+  // The dialog hands focus back to the card that opened it, but if the build
+  // changed lane meanwhile, that card is a new element and the old one is gone.
+  // Then focus the build's card in its new lane instead of losing it.
+  function closeDrawer() {
+    const id = openId
+    setOpenId(null)
+    const active = document.activeElement
+    if (id && (!active || active === document.body)) {
+      root.current?.querySelector<HTMLElement>(`[data-flip-id="${id}"] h3 button`)?.focus()
+    }
+  }
+
   return (
     <div ref={root} className="flex flex-col gap-6">
       <KpiBar metrics={metrics.data} bays={board.data.bays} />
@@ -144,7 +156,7 @@ export function Board() {
           order={openOrder}
           bays={board.data.bays}
           now={now}
-          onClose={() => setOpenId(null)}
+          onClose={closeDrawer}
         />
       )}
     </div>

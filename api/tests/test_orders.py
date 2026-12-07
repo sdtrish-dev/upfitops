@@ -2,12 +2,13 @@ import uuid
 from typing import Any
 
 import pytest
-from factories import add_order
+from factories import add_order, make_order
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from upfitops_api.enums import EventKind, PartsStatus, Specialty, Stage
 from upfitops_api.models import BuildOrder
+from upfitops_api.orders import MAX_ORDERS
 
 NEW_ORDER = {
     "vehicle_title": "2023 Placeholder Pickup",
@@ -73,6 +74,17 @@ def test_create_validates_input(
     assert response.status_code == 422
     assert response.json()["code"] == "validation_error"
     assert response.json()["field"].startswith(field)
+
+
+def test_create_stops_at_the_order_cap(client: TestClient, session: Session) -> None:
+    session.add_all(make_order() for _ in range(MAX_ORDERS))
+    session.commit()
+
+    response = client.post("/api/orders", json=NEW_ORDER)
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "order_limit_reached"
+    assert len(session.exec(select(BuildOrder)).all()) == MAX_ORDERS
 
 
 # --- PATCH /api/orders/{id} ----------------------------------------------

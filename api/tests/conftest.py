@@ -13,6 +13,7 @@ from upfitops_api.auth import issue_token
 from upfitops_api.db import get_session, make_engine
 from upfitops_api.enums import Role
 from upfitops_api.main import app
+from upfitops_api.ratelimit import ALL_LIMITS
 from upfitops_api.seed import reset
 
 # The throwaway Postgres from docker-compose.yml (CI provides the same one).
@@ -21,6 +22,15 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5433/upfitops_test"
 )
 ALEMBIC_INI = os.path.join(os.path.dirname(__file__), "..", "alembic.ini")
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> Iterator[None]:
+    # Every TestClient request comes from the same address, so counts would
+    # otherwise carry over from test to test.
+    for limit in ALL_LIMITS:
+        limit.counter.clear()
+    yield
 
 
 @pytest.fixture(scope="session")

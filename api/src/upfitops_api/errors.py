@@ -21,6 +21,8 @@ class ErrorCode(StrEnum):
     NOT_SIGNED_IN = "not_signed_in"
     SESSION_EXPIRED = "session_expired"
     FORBIDDEN = "forbidden"
+    ORDER_LIMIT_REACHED = "order_limit_reached"
+    RATE_LIMITED = "rate_limited"
     VALIDATION_ERROR = "validation_error"
     HTTP_ERROR = "http_error"
 
@@ -39,15 +41,25 @@ class ErrorBody(BaseModel):
 
 class ApiError(Exception):
     def __init__(
-        self, status_code: int, code: ErrorCode, message: str, field: str | None = None
+        self,
+        status_code: int,
+        code: ErrorCode,
+        message: str,
+        field: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.body = ErrorBody(code=code, message=message, field=field)
+        self.headers = headers
 
 
-def error_response(status_code: int, body: ErrorBody) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content=body.model_dump(exclude_none=True))
+def error_response(
+    status_code: int, body: ErrorBody, headers: dict[str, str] | None = None
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code, content=body.model_dump(exclude_none=True), headers=headers
+    )
 
 
 # Documents the error shape in OpenAPI for a route's possible error statuses.
@@ -58,7 +70,7 @@ def error_responses(*statuses: int) -> dict[int | str, dict[str, object]]:
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, exc: ApiError) -> JSONResponse:
-        return error_response(exc.status_code, exc.body)
+        return error_response(exc.status_code, exc.body, exc.headers)
 
     # FastAPI's own validation errors ({"detail": [...]}) are rewritten into the
     # same shape, reporting the first problem found.

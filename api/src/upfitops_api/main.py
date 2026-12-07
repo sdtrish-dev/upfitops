@@ -8,6 +8,7 @@ from sqlalchemy import text
 from upfitops_api.config import get_settings
 from upfitops_api.db import get_engine
 from upfitops_api.errors import install_error_handlers
+from upfitops_api.headers import install_security_headers
 from upfitops_api.routers import auth, board, live, orders, vin
 
 app = FastAPI(
@@ -19,8 +20,11 @@ app = FastAPI(
     # so use the Python function name (read_board) instead of FastAPI's default
     # (read_board_api_board_get).
     generate_unique_id_function=lambda route: route.name,
+    # One set of docs is enough, and ReDoc would need its own CSP exception.
+    redoc_url=None,
 )
 install_error_handlers(app)
+install_security_headers(app)
 # The front end and the API live on different subdomains, so the browser
 # needs CORS. Only the listed origins get through; tokens travel in the
 # Authorization header, not cookies, so credentials stay off.

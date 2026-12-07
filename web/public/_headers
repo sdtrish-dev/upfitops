@@ -1,4 +1,11 @@
+# Cloudflare applies these to every response from the Worker's static assets.
+# The CSP allows only this site's own files, plus the API (fetch and the live
+# board websocket). Vite's build has no inline scripts or styles, so neither is
+# allowed. If the API moves, update connect-src along with VITE_API_URL.
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://upfitops-api.gilltrish.dev wss://upfitops-api.gilltrish.dev; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY

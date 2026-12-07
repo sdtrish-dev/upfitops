@@ -171,6 +171,8 @@
           "not_signed_in",
           "session_expired",
           "forbidden",
+          "order_limit_reached",
+          "rate_limited",
           "validation_error",
           "http_error"
         ],
@@ -718,7 +720,7 @@
   "paths": {
     "/api/auth/demo": {
       "post": {
-        "description": "Returns a bearer token valid for 2 hours. Send it as\n`Authorization: Bearer <token>` on every request that changes something.\n\nManagers can do everything. Technicians can update parts and add notes,\nbut can't create builds, move them between stages or look up VINs.",
+        "description": "Returns a bearer token valid for 2 hours. Send it as\n`Authorization: Bearer <token>` on every request that changes something.\n\nManagers can do everything. Technicians can update parts and add notes,\nbut can't create builds, move them between stages or look up VINs.\n\nErrors: `validation_error` (422), `rate_limited` (429).",
         "operationId": "demo_login",
         "requestBody": {
           "content": {
@@ -750,6 +752,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "summary": "Start a demo session as a manager or a technician",
@@ -865,7 +877,7 @@
     },
     "/api/orders": {
       "post": {
-        "description": "Starts the build at `intake` with no bay and assigns the next RO number.\n\nManagers only. Writes a `created` event. Errors: `not_signed_in` /\n`session_expired` (401), `forbidden` (403), `validation_error` (422).",
+        "description": "Starts the build at `intake` with no bay and assigns the next RO number.\n\nManagers only. Writes a `created` event. The demo board holds at most\n100 builds until the nightly reset.\n\nErrors: `not_signed_in` / `session_expired` (401), `forbidden` (403),\n`order_limit_reached` (409), `validation_error` (422), `rate_limited` (429).",
         "operationId": "create_build_order",
         "parameters": [
           {
@@ -927,6 +939,16 @@
             },
             "description": "Forbidden"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -936,6 +958,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
@@ -951,7 +983,7 @@
     },
     "/api/orders/{order_id}": {
       "patch": {
-        "description": "Send only the fields that change. Each real change writes an audit event\n(`parts_update` or `note`). Stages change through the transition endpoint.\n\nManagers and technicians. Errors: `not_signed_in` / `session_expired` (401),\n`order_not_found` (404), `validation_error` (422).",
+        "description": "Send only the fields that change. Each real change writes an audit event\n(`parts_update` or `note`). Stages change through the transition endpoint.\n\nManagers and technicians. Errors: `not_signed_in` / `session_expired` (401),\n`order_not_found` (404), `validation_error` (422), `rate_limited` (429).",
         "operationId": "update_build_order",
         "parameters": [
           {
@@ -1032,6 +1064,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
@@ -1105,7 +1147,7 @@
     },
     "/api/orders/{order_id}/transition": {
       "patch": {
-        "description": "Managers only. Allowed moves: intake \u2192 in_bay \u2192 qa_alignment \u2192 ready_pickup, and\nqa_alignment \u2192 in_bay when QA fails. Leaving a bay frees it.\n\nA move into a bay needs `bay_id` and is checked in this order:\n`bay_required`, `parts_not_ready`, `bay_not_found`, `bay_full` (all 422),\nthen `specialty_mismatch` (409). After a 409, resend with `override: true`\nto move anyway; that also writes an `override` event.\n\nOther errors: `invalid_transition`, `bay_not_allowed`, `validation_error`\n(422), `order_not_found` (404), `not_signed_in` / `session_expired` (401),\n`forbidden` (403).",
+        "description": "Managers only. Allowed moves: intake \u2192 in_bay \u2192 qa_alignment \u2192 ready_pickup, and\nqa_alignment \u2192 in_bay when QA fails. Leaving a bay frees it.\n\nA move into a bay needs `bay_id` and is checked in this order:\n`bay_required`, `parts_not_ready`, `bay_not_found`, `bay_full` (all 422),\nthen `specialty_mismatch` (409). After a 409, resend with `override: true`\nto move anyway; that also writes an `override` event.\n\nOther errors: `invalid_transition`, `bay_not_allowed`, `validation_error`\n(422), `order_not_found` (404), `not_signed_in` / `session_expired` (401),\n`forbidden` (403), `rate_limited` (429).",
         "operationId": "transition_build_order",
         "parameters": [
           {
@@ -1206,6 +1248,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
@@ -1221,7 +1273,7 @@
     },
     "/api/vin/{vin}": {
       "get": {
-        "description": "Looks the VIN up with NHTSA vPIC and caches the answer. Managers only,\nsince only they create builds (and it keeps anonymous traffic off NHTSA).\n\nErrors: `validation_error` (422, bad format), `vin_not_decoded` (404),\n`vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).",
+        "description": "Looks the VIN up with NHTSA vPIC and caches the answer. Managers only,\nsince only they create builds (and it keeps anonymous traffic off NHTSA).\n\nErrors: `validation_error` (422, bad format), `vin_not_decoded` (404),\n`rate_limited` (429), `vin_lookup_failed` (503, NHTSA slow or down: let\nthe user type it in).",
         "operationId": "decode_vin",
         "parameters": [
           {
@@ -1284,6 +1336,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "503": {
             "content": {

@@ -20,6 +20,8 @@ export interface paths {
          *
          *     Managers can do everything. Technicians can update parts and add notes,
          *     but can't create builds, move them between stages or look up VINs.
+         *
+         *     Errors: `validation_error` (422), `rate_limited` (429).
          */
         post: operations["demo_login"];
         delete?: never;
@@ -97,8 +99,11 @@ export interface paths {
          * Create a build order
          * @description Starts the build at `intake` with no bay and assigns the next RO number.
          *
-         *     Managers only. Writes a `created` event. Errors: `not_signed_in` /
-         *     `session_expired` (401), `forbidden` (403), `validation_error` (422).
+         *     Managers only. Writes a `created` event. The demo board holds at most
+         *     100 builds until the nightly reset.
+         *
+         *     Errors: `not_signed_in` / `session_expired` (401), `forbidden` (403),
+         *     `order_limit_reached` (409), `validation_error` (422), `rate_limited` (429).
          */
         post: operations["create_build_order"];
         delete?: never;
@@ -126,7 +131,7 @@ export interface paths {
          *     (`parts_update` or `note`). Stages change through the transition endpoint.
          *
          *     Managers and technicians. Errors: `not_signed_in` / `session_expired` (401),
-         *     `order_not_found` (404), `validation_error` (422).
+         *     `order_not_found` (404), `validation_error` (422), `rate_limited` (429).
          */
         patch: operations["update_build_order"];
         trace?: never;
@@ -176,7 +181,7 @@ export interface paths {
          *
          *     Other errors: `invalid_transition`, `bay_not_allowed`, `validation_error`
          *     (422), `order_not_found` (404), `not_signed_in` / `session_expired` (401),
-         *     `forbidden` (403).
+         *     `forbidden` (403), `rate_limited` (429).
          */
         patch: operations["transition_build_order"];
         trace?: never;
@@ -194,7 +199,8 @@ export interface paths {
          *     since only they create builds (and it keeps anonymous traffic off NHTSA).
          *
          *     Errors: `validation_error` (422, bad format), `vin_not_decoded` (404),
-         *     `vin_lookup_failed` (503, NHTSA slow or down: let the user type it in).
+         *     `rate_limited` (429), `vin_lookup_failed` (503, NHTSA slow or down: let
+         *     the user type it in).
          */
         get: operations["decode_vin"];
         put?: never;
@@ -282,7 +288,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "invalid_transition" | "parts_not_ready" | "bay_required" | "bay_not_allowed" | "bay_not_found" | "bay_full" | "specialty_mismatch" | "order_not_found" | "vin_not_decoded" | "vin_lookup_failed" | "not_signed_in" | "session_expired" | "forbidden" | "validation_error" | "http_error";
+        ErrorCode: "invalid_transition" | "parts_not_ready" | "bay_required" | "bay_not_allowed" | "bay_not_found" | "bay_full" | "specialty_mismatch" | "order_not_found" | "vin_not_decoded" | "vin_lookup_failed" | "not_signed_in" | "session_expired" | "forbidden" | "order_limit_reached" | "rate_limited" | "validation_error" | "http_error";
         /**
          * EventKind
          * @enum {string}
@@ -518,6 +524,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     read_board: {
@@ -634,8 +649,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -691,6 +724,15 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -811,6 +853,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     decode_vin: {
@@ -862,6 +913,15 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
